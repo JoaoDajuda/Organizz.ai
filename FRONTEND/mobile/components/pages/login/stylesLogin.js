@@ -4,7 +4,7 @@ const styles = StyleSheet.create({
 
   container: {
     flex: 1,
-    backgroundColor: 'white',
+    backgroundColor: '#292872',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -28,19 +28,24 @@ const styles = StyleSheet.create({
     width: 250,
     margin: 5,
     borderRadius: 5,
-    backgroundColor: '#a17d3b',
-    color: '#fff',
+    backgroundColor: '#9c8254',
+    color: '#d13434',
     padding: 12,
   },
 
   esqueceuSenha: {
-    marginLeft: 30,
-    color: '#000000',
+    marginRight: 120,
+    color: '#b49435',
+  },
+
+  cadastro: {
+    marginRight: 178,
+    color: '#8990cd',
   },
 
   viewBotao: {
-    marginTop: 20,
-    marginLeft: 125,
+    marginTop: 0,
+    marginLeft: 190,
   },
 
   botao: {

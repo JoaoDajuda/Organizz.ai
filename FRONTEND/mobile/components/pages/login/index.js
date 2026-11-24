@@ -1,7 +1,12 @@
 import {  Image,  Text,  View,  TextInput,  TouchableOpacity,  Button} from 'react-native';
 import styles from './stylesLogin';
+import { useNavigation } from '@react-navigation/native';
+
 
 export default function Login() {
+
+  const navigation = useNavigation();
+
 
   return (
     <View style={styles.container}>
@@ -10,7 +15,7 @@ export default function Login() {
 
         <Image
           style={styles.logo}
-          source={require('../../../assets/logoBranco2.jpeg')}
+          source={require('../../../assets/logoMinimal.png')}
         />
 
         <View style={styles.containerInputs}>
@@ -35,12 +40,19 @@ export default function Login() {
           </Text>
         </TouchableOpacity>
 
+        <TouchableOpacity>
+          <Text style={styles.cadastro}>
+            Cadastre-se
+          </Text>
+        </TouchableOpacity>
+
+
         <View style={styles.viewBotao}>
           <Button
-            color="#4A4540"
-            title="LOGIN"
-            onPress={() => {}}
-          />
+          color="#4A4540"
+          title="Login"
+          onPress={() => navigation.replace('Home')}/>
+          
         </View>
 
       </View>
