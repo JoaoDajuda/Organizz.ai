@@ -1,36 +1,33 @@
 import { StyleSheet } from 'react-native';
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#292872'
-  },
   conteudo: {
-    padding: 20,
-    paddingTop: 35,
-    paddingBottom: 60
+    paddingTop: 5,
+    paddingBottom: 25,
+    gap: 18
   },
-  logo: {
-    width: 145,
-    height: 95,
-    alignSelf: 'center'
+  painel: {
+    backgroundColor: '#102337',
+    borderWidth: 1,
+    borderColor: '#A8863E',
+    borderRadius: 8,
+    padding: 14
   },
-  titulo: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: '#A17D3B',
-    textAlign: 'center'
+  cabecalhoSecao: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 15
   },
-  subtitulo: {
-    fontSize: 15,
-    color: '#FFFFFF',
-    textAlign: 'center',
-    marginBottom: 25
+  tituloSecao: {
+    color: '#D4B16A',
+    fontSize: 18,
+    fontWeight: '500',
+    flexShrink: 1
   },
   calendario: {
-    borderRadius: 14,
-    padding: 10,
-    marginBottom: 25
+    borderRadius: 6,
+    paddingBottom: 5
   },
   linha: {
     flexDirection: 'row',
@@ -39,79 +36,168 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 15
   },
-  tituloSecao: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#A17D3B'
+  dataSelecionada: {
+    color: '#E8DFC8',
+    fontSize: 13,
+    marginTop: 5
+  },
+  botaoNovo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#D4B16A',
+    borderRadius: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 4
   },
   botao: {
-    backgroundColor: '#A17D3B',
+    backgroundColor: '#D4B16A',
     padding: 13,
-    borderRadius: 9,
+    borderRadius: 6,
     alignItems: 'center'
   },
   textoBotao: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
-    fontSize: 15
-  },
-  textoVazio: {
-    color: '#B9B9D5',
-    textAlign: 'center',
-    padding: 25
-  },
-  cardEvento: {
-    backgroundColor: '#242365',
-    borderLeftWidth: 4,
-    borderLeftColor: '#A17D3B',
-    borderRadius: 10,
-    padding: 16,
-    marginBottom: 12
-  },
-  horario: {
-    color: '#A17D3B',
-    fontWeight: 'bold',
+    color: '#061827',
+    fontWeight: '600',
     fontSize: 14
   },
+  estadoVazio: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 20,
+    gap: 12
+  },
+  textoVazio: {
+    color: '#A9ADB5',
+    textAlign: 'center',
+    fontSize: 13
+  },
+  cardEvento: {
+    backgroundColor: '#1B2A4A',
+    borderLeftWidth: 3,
+    borderLeftColor: '#D4B16A',
+    borderRadius: 5,
+    padding: 13,
+    marginBottom: 10
+  },
+  linhaEvento: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+  },
+  horario: {
+    color: '#D4B16A',
+    fontWeight: '600',
+    fontSize: 13
+  },
   nomeEvento: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: 'bold',
+    color: '#F5F0E6',
+    fontSize: 16,
+    fontWeight: '500',
     marginTop: 6
   },
   descricao: {
-    color: '#B9B9D5',
-    fontSize: 14,
+    color: '#BFC4CC',
+    fontSize: 13,
     marginTop: 5
   },
-  editar: {
-    color: '#A17D3B',
-    fontSize: 12,
-    marginTop: 12
+  percentual: {
+    color: '#D4B16A',
+    fontSize: 35,
+    fontWeight: '500',
+    textAlign: 'center',
+    marginTop: 8
+  },
+  textoDistribuicao: {
+    color: '#E8DFC8',
+    textAlign: 'center',
+    fontSize: 13,
+    marginTop: 5
+  },
+  barraFundo: {
+    height: 12,
+    backgroundColor: '#34465B',
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginVertical: 22
+  },
+  barraPreenchida: {
+    height: '100%',
+    backgroundColor: '#D4B16A',
+    borderRadius: 6
+  },
+  resumo: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 15
+  },
+  resumoItem: {
+    flex: 1,
+    minWidth: 100,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8
+  },
+  resumoTexto: {
+    flex: 1
+  },
+  indicadorOcupado: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#D4B16A'
+  },
+  indicadorLivre: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#52677F'
+  },
+  textoResumo: {
+    color: '#BFC4CC',
+    fontSize: 11
+  },
+  valorResumo: {
+    color: '#F5F0E6',
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 5
   },
   modalFundo: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
+    backgroundColor: 'rgba(0,0,0,0.75)',
     justifyContent: 'center',
+    alignItems: 'center',
     padding: 20
   },
   modalConteudo: {
-    backgroundColor: '#242365',
-    borderRadius: 15,
-    padding: 22,
-    maxHeight: '85%'
+    width: '100%',
+    maxWidth: 420,
+    maxHeight: '85%',
+    backgroundColor: '#102337',
+    borderWidth: 1,
+    borderColor: '#A8863E',
+    borderRadius: 8,
+    padding: 20
   },
   label: {
-    color: '#FFFFFF',
-    marginVertical: 15
+    color: '#D4B16A',
+    fontSize: 14,
+    marginBottom: 15
   },
   input: {
-    backgroundColor: '#383780',
+    backgroundColor: '#49443E',
     color: '#FFFFFF',
-    borderRadius: 8,
-    padding: 13,
+    borderRadius: 6,
+    padding: 12,
     marginBottom: 12,
-    fontSize: 15
+    fontSize: 14,
+    minHeight: 45
+  },
+  inputDescricao: {
+    minHeight: 80,
+    textAlignVertical: 'top'
   },
   inputHora: {
     flex: 1,
@@ -119,16 +205,23 @@ const styles = StyleSheet.create({
     marginBottom: 0
   },
   botaoExcluir: {
-    backgroundColor: '#B33A46',
+    backgroundColor: '#78343C',
+    borderWidth: 1,
+    borderColor: '#A24B54',
     padding: 13,
-    borderRadius: 9,
+    borderRadius: 6,
     alignItems: 'center',
     marginTop: 12
   },
-  cancelar: {
+  textoExcluir: {
     color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '500'
+  },
+  cancelar: {
+    color: '#D4B16A',
     textAlign: 'center',
-    marginTop: 20,
+    marginTop: 15,
     padding: 8
   }
 });
