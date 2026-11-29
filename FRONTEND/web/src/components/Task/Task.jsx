@@ -1,5 +1,5 @@
 import './Task.css';
-import { LuCircleAlert, LuCheckCheck } from "react-icons/lu";
+import { LuCircleAlert, LuCheckCheck, LuRepeat } from "react-icons/lu";
 import { FaTrash } from "react-icons/fa";
 import { useState } from 'react';
 
@@ -43,23 +43,44 @@ function formatarHorario(agenda) {
     return `${inicio}–${fim}`;
 }
 
-export default function Task({ agendas, onUpdateStatus, onDeleteAgenda }) {
+function chaveDoDia(entrada) {
+    const data = typeof entrada.data === "string" ? entrada.data.slice(0, 10) : "";
+    return /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : "sem-data";
+}
+
+function minutosDoDia(entrada) {
+    if (typeof entrada.data !== "string" || !entrada.data.includes("T")) return -1;
+    const [horas, minutos] = entrada.data.slice(11, 16).split(":").map(Number);
+    if (!Number.isInteger(horas) || !Number.isInteger(minutos)) return -1;
+    return horas * 60 + minutos;
+}
+
+export default function Task({ agendas, compromissos = [], onUpdateStatus, onDeleteAgenda }) {
     const [proceed, setProceed] = useState(false);
     const [error, setError] = useState("");
-    const agendasOrdenadas = [...agendas].sort((a, b) => {
-        const dataA = typeof a.data === "string" ? a.data : "";
-        const dataB = typeof b.data === "string" ? b.data : "";
-        if (dataA !== dataB) return dataB.localeCompare(dataA);
-        return (b.id_agenda ?? 0) - (a.id_agenda ?? 0);
-    });
-    const agendasPorDia = agendasOrdenadas.reduce((grupos, agenda) => {
-        const data = typeof agenda.data === "string" ? agenda.data.slice(0, 10) : "";
-        const chave = /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : "sem-data";
+
+    // Compromissos recorrentes entram como itens somente leitura na lista.
+    const entradas = [
+        ...agendas.map((agenda) => ({ ...agenda, virtual: false })),
+        ...compromissos.map((compromisso) => ({ ...compromisso, virtual: true })),
+    ];
+
+    const entradasPorDia = entradas.reduce((grupos, entrada) => {
+        const chave = chaveDoDia(entrada);
         grupos[chave] ??= [];
-        grupos[chave].push(agenda);
+        grupos[chave].push(entrada);
         return grupos;
     }, {});
-    const diasOrdenados = Object.keys(agendasPorDia).sort((a, b) => {
+
+    Object.values(entradasPorDia).forEach((lista) => {
+        lista.sort((a, b) => {
+            const diferenca = minutosDoDia(a) - minutosDoDia(b);
+            if (diferenca !== 0) return diferenca;
+            return String(a.titulo ?? "").localeCompare(String(b.titulo ?? ""));
+        });
+    });
+
+    const diasOrdenados = Object.keys(entradasPorDia).sort((a, b) => {
         if (a === "sem-data") return 1;
         if (b === "sem-data") return -1;
         return b.localeCompare(a);
@@ -89,36 +110,51 @@ export default function Task({ agendas, onUpdateStatus, onDeleteAgenda }) {
     return (
         <div className="container">
             <div className="TaskList">
-                {agendas.length === 0 && <p>Nenhuma tarefa agendada.</p>}
+                {entradas.length === 0 && <p>Nenhuma tarefa agendada.</p>}
                 {diasOrdenados.map((dia) => (
                     <section className="TaskDayGroup" key={dia}>
                         <h3 className="TaskDayTitle">{formatarData(dia)}</h3>
-                        {agendasPorDia[dia].map((agenda) => {
-                            const completed = agenda.status === "concluida";
+                        {entradasPorDia[dia].map((entrada) => {
+                            if (entrada.virtual) {
+                                return (
+                                    <div className="Task Task--compromisso" key={entrada.id_agenda}>
+                                        <LuRepeat className="TaskCompromissoIcon" aria-hidden="true" />
+                                        <div className="TaskTitle TaskTitle--compromisso">
+                                            <span className="TaskNome">
+                                                {entrada.titulo}
+                                                <span className="TaskBadge">compromisso</span>
+                                            </span>
+                                            <small className="TaskTime">{formatarHorario(entrada)}</small>
+                                        </div>
+                                    </div>
+                                );
+                            }
+
+                            const completed = entrada.status === "concluida";
                             return (
                                 <div
                                     className="Task"
-                                    key={agenda.id_agenda}
+                                    key={entrada.id_agenda}
                                     style={{ textDecoration: completed ? 'line-through' : 'none' }}
                                 >
                                     <input
                                         type="checkbox"
                                         checked={completed}
                                         disabled={!proceed}
-                                        onChange={() => alternarStatus(agenda)}
-                                        aria-label={`Marcar ${agenda.titulo} como ${completed ? "pendente" : "concluída"}`}
+                                        onChange={() => alternarStatus(entrada)}
+                                        aria-label={`Marcar ${entrada.titulo} como ${completed ? "pendente" : "concluída"}`}
                                     />
                                     {completed ? <LuCheckCheck /> : <LuCircleAlert />}
                                     <div className="TaskTitle">
-                                        <span>{agenda.titulo}</span>
-                                        <small className="TaskTime">{formatarHorario(agenda)}</small>
+                                        <span>{entrada.titulo}</span>
+                                        <small className="TaskTime">{formatarHorario(entrada)}</small>
                                     </div>
                                     <button
                                         className="TaskDelete"
                                         type="button"
                                         disabled={!proceed}
-                                        aria-label={`Excluir ${agenda.titulo}`}
-                                        onClick={() => excluir(agenda)}
+                                        aria-label={`Excluir ${entrada.titulo}`}
+                                        onClick={() => excluir(entrada)}
                                     >
                                         <FaTrash />
                                     </button>

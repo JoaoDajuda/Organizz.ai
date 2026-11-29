@@ -110,6 +110,45 @@ export async function ExcluirAgenda(idAgenda) {
     }
 }
 
+export async function ListarCompromissos() {
+    try {
+        const response = await api.get("/compromissos");
+        return response.data;
+    } catch (error) {
+        const diagnostico = registrarFalhaApi("GET /compromissos", error);
+        throw new Error(diagnostico.detalhe || "Não foi possível carregar seus compromissos.");
+    }
+}
+
+export async function CriarCompromisso(compromisso) {
+    try {
+        const response = await api.post("/compromissos", compromisso);
+        return response.data;
+    } catch (error) {
+        const diagnostico = registrarFalhaApi("POST /compromissos", error);
+        throw new Error(diagnostico.detalhe || "Não foi possível salvar o compromisso.");
+    }
+}
+
+export async function AtualizarCompromisso(idCompromisso, compromisso) {
+    try {
+        const response = await api.put(`/compromissos/${idCompromisso}`, compromisso);
+        return response.data;
+    } catch (error) {
+        const diagnostico = registrarFalhaApi(`PUT /compromissos/${idCompromisso}`, error);
+        throw new Error(diagnostico.detalhe || "Não foi possível atualizar o compromisso.");
+    }
+}
+
+export async function RemoverCompromisso(idCompromisso) {
+    try {
+        await api.delete(`/compromissos/${idCompromisso}`);
+    } catch (error) {
+        const diagnostico = registrarFalhaApi(`DELETE /compromissos/${idCompromisso}`, error);
+        throw new Error(diagnostico.detalhe || "Não foi possível remover o compromisso.");
+    }
+}
+
 export async function ListarValores() {
     try {
         const response = await api.get("/valores");

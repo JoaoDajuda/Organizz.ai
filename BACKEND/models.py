@@ -32,6 +32,7 @@ class Usuario(SQLModel, table=True):
     agendas: list["Agenda"] = Relationship(back_populates="usuario")
     valores: list["Valores"] = Relationship(back_populates="usuario")
     perfil_onboarding: Optional["PerfilOnboarding"] = Relationship(back_populates="usuario")
+    compromissos: list["CompromissoDiario"] = Relationship(back_populates="usuario")
 
 
 class PerfilOnboarding(SQLModel, table=True):
@@ -50,6 +51,26 @@ class PerfilOnboarding(SQLModel, table=True):
 
     # Relacionamento
     usuario: Optional[Usuario] = Relationship(back_populates="perfil_onboarding")
+
+
+class CompromissoDiario(SQLModel, table=True):
+    __tablename__ = "compromisso_diario"
+
+    id_compromisso: Optional[int] = Field(default=None, primary_key=True)
+    id_usuario: int = Field(foreign_key="usuario.id_usuario", index=True)
+    titulo: str = Field(max_length=120)
+    # 5x2, 6x1, alternado, 24x48 ou personalizado (dias_semana define os dias)
+    tipo: str = Field(max_length=16)
+    dias_semana: Optional[str] = Field(default=None, max_length=13)
+    data_inicio: str = Field(max_length=10)
+    hora_inicio: str = Field(max_length=5)
+    hora_fim: str = Field(max_length=5)
+    ativo: bool = Field(default=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    # Relacionamento
+    usuario: Optional[Usuario] = Relationship(back_populates="compromissos")
 
 
 class Agenda(SQLModel, table=True):

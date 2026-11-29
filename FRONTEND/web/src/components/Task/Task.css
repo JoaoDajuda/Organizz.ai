@@ -115,6 +115,45 @@
     opacity: 0.45;
 }
 
+/* Compromissos recorrentes: somente leitura, sem checkbox ou exclusão */
+.Task--compromisso {
+    border-color: rgba(140, 174, 145, 0.55);
+    border-left: 3px solid #8cae91;
+    background-color: rgba(140, 174, 145, 0.08);
+    cursor: default;
+}
+
+.Task--compromisso:hover {
+    transform: none;
+}
+
+.TaskCompromissoIcon {
+    flex: 0 0 auto;
+    color: #8cae91;
+}
+
+.TaskTitle--compromisso {
+    border-left-color: #8cae91;
+}
+
+.TaskNome {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.TaskBadge {
+    padding: 1px 7px;
+    border: 1px solid rgba(140, 174, 145, 0.7);
+    border-radius: 999px;
+    color: #b9d6bd;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
 .Confirm {
     width: fit-content;
     min-width: 160px;

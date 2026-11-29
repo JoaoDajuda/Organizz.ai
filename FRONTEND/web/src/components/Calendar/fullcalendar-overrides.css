@@ -1,5 +1,3 @@
-/* fullcalendar-overrides.css */
-
 .fc {
   /* Variáveis nativas do FullCalendar v6 */
   --fc-border-color: var(--routine-gold, #C9A94D);
@@ -10,6 +8,7 @@
   --fc-button-active-bg-color: #A8863E;
   --fc-today-bg-color: rgba(201, 169, 77, 0.12);
   --fc-neutral-bg-color: rgba(201, 169, 77, 0.08);
+  --fc-highlight-color: rgba(201, 169, 77, 0.28);
   --fc-page-bg-color: var(--routine-surface, #1B2A4A);
   --fc-event-bg-color: var(--routine-surface, #1B2A4A);
   --fc-event-border-color: var(--routine-gold, #C9A94D);
@@ -80,6 +79,25 @@
   padding: 2px 4px;
   font-size: 0.85rem;
   color: var(--routine-text, #F5F0E6);
+  cursor: pointer;
+}
+
+/* Áreas onde é possível arrastar para selecionar um intervalo */
+.fc .fc-daygrid-day-frame,
+.fc .fc-timegrid-slot-lane {
+  cursor: cell;
+}
+
+/* Compromissos recorrentes gerados automaticamente (não são tarefas editáveis) */
+.fc .fc-event.evento-compromisso {
+  border-color: #8cae91;
+  background: rgba(140, 174, 145, 0.22);
+  color: #dfeee0;
+  cursor: default;
+}
+
+.fc .fc-event.evento-compromisso .fc-event-title {
+  font-style: italic;
 }
 
 .fc .fc-event-title {

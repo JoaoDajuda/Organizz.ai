@@ -63,6 +63,24 @@ class AgendaResponseSchema(BaseModel):
         from_attributes = True
 
 
+# compromissos diários recorrentes (trabalho, faculdade, academia, etc.)
+class CompromissoDiarioSchema(BaseModel):
+    titulo: str = SchemaField(min_length=1, max_length=120)
+    tipo: Literal["5x2", "6x1", "alternado", "24x48", "personalizado"]
+    dias_semana: Optional[str] = SchemaField(default=None, max_length=13)
+    data_inicio: str = SchemaField(min_length=10, max_length=10)
+    hora_inicio: str = SchemaField(min_length=5, max_length=5)
+    hora_fim: str = SchemaField(min_length=5, max_length=5)
+    ativo: bool = True
+
+
+class CompromissoDiarioResponseSchema(CompromissoDiarioSchema):
+    id_compromisso: int
+
+    class Config:
+        from_attributes = True
+
+
 # parametros para movimentações financeiras (modelo "Valores")
 class ValoresCreateSchema(BaseModel):
     tipo_valor: Literal["Entrada", "Saida"]

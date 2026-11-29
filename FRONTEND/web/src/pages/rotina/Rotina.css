@@ -23,6 +23,100 @@
   min-width: 0;
 }
 
+.rotinaToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+}
+
+.rotinaCompromissos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rotinaCompromissos__rotulo {
+  color: var(--routine-gold, #C9A94D);
+  font-family: var(--font-heading, 'Cinzel', serif);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.rotinaCompromissos__vazio {
+  color: var(--routine-muted, #C5CCD6);
+  font-size: 0.82rem;
+}
+
+.rotinaCompromissos__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compromissoChip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 5px 10px;
+  border: 1px solid rgba(140, 174, 145, 0.7);
+  border-left: 3px solid #8cae91;
+  border-radius: 4px;
+  background: rgba(140, 174, 145, 0.12);
+  color: var(--routine-text, #F5F0E6);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.compromissoChip:hover {
+  background: rgba(140, 174, 145, 0.24);
+}
+
+.compromissoChip strong {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.compromissoChip span {
+  color: var(--routine-muted, #C5CCD6);
+  font-size: 0.72rem;
+}
+
+.compromissoChip--inativo {
+  border-style: dashed;
+  opacity: 0.55;
+}
+
+.rotinaCompromissoBotao {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border: 1px solid var(--routine-gold, #C9A94D);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--routine-gold, #C9A94D);
+  font-family: var(--font-heading, 'Cinzel', serif);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.rotinaCompromissoBotao:hover {
+  background: var(--routine-gold, #C9A94D);
+  color: var(--routine-surface, #1B2A4A);
+}
+
 .rotinaRight {
   min-width: 0;
   padding: 0;

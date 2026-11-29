@@ -1,9 +1,10 @@
-// CalendarGrid.jsx
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import { useRef, useState } from 'react';
+import CriarEvent from '../Event/Event.jsx';
+import { gerarEventosCompromissos } from '../Compromisso/compromisso.js';
 import './fullcalendar-overrides.css';
 
 const MINUTOS_NO_DIA = 24 * 60;
@@ -172,11 +173,6 @@ export function DayUsageDashboard({ agendas, dataSelecionada }) {
   );
 }
 
-function hojeLocal() {
-  const hoje = new Date();
-  return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
-}
-
 function chaveDataLocal(data) {
   if (!data) return '';
   if (/^\d{4}-\d{2}-\d{2}/.test(data)) return data.slice(0, 10);
@@ -185,27 +181,57 @@ function chaveDataLocal(data) {
   return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
 }
 
-function CalendarGrid({ agendas, onCreateAgenda, onDeleteAgenda, onDataSelect }) {
+function intervaloDoMesAtual() {
+  const hoje = new Date();
+  const inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+  inicio.setDate(inicio.getDate() - inicio.getDay());
+  const fim = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0);
+  fim.setDate(fim.getDate() + (6 - fim.getDay()) + 1);
+  return { inicio, fim };
+}
+
+function CalendarGrid({ agendas, compromissos, onCreateAgenda, onDeleteAgenda, onDataSelect }) {
   const [error, setError] = useState('');
   // Mês usa altura automática (sem scroll interno); Semana/Dia mantêm a altura fixa original.
   const [alturaCalendario, setAlturaCalendario] = useState('auto');
+  const [criacao, setCriacao] = useState(null);
+  const [intervaloVisivel, setIntervaloVisivel] = useState(intervaloDoMesAtual);
 
   const ultimoClique = useRef({ data: '', quando: 0 });
 
-  const events = agendas.map((agenda) => ({
-    id: String(agenda.id_agenda),
-    title: agenda.titulo,
-    start: agenda.data,
-    end: agenda.data_fim || undefined,
-    allDay: agenda.dia_inteiro || !agenda.data?.includes('T'),
-  }));
+  const events = [
+    ...agendas.map((agenda) => ({
+      id: String(agenda.id_agenda),
+      title: agenda.titulo,
+      start: agenda.data,
+      end: agenda.data_fim || undefined,
+      allDay: agenda.dia_inteiro || !agenda.data?.includes('T'),
+    })),
+    ...gerarEventosCompromissos(compromissos, intervaloVisivel.inicio, intervaloVisivel.fim),
+  ];
 
-  const ajustarAlturaPorVisao = (info) => {
+  const aoMudarPeriodo = (info) => {
     const altura = info.view.type === 'dayGridMonth' ? 'auto' : 450;
     setAlturaCalendario((atual) => (atual === altura ? atual : altura));
+    setIntervaloVisivel((atual) => (
+      atual.inicio.getTime() === info.start.getTime() && atual.fim.getTime() === info.end.getTime()
+        ? atual
+        : { inicio: info.start, fim: info.end }
+    ));
   };
 
-  const handleDateClick = async (info) => {
+  const handleSelect = (info) => {
+    ultimoClique.current = { data: '', quando: 0 };
+    onDataSelect(chaveDataLocal(info.startStr));
+    setCriacao({
+      titulo: '',
+      data: info.startStr,
+      data_fim: info.endStr || null,
+      dia_inteiro: info.allDay,
+    });
+  };
+
+  const handleDateClick = (info) => {
     const dataClicada = chaveDataLocal(info.dateStr);
     onDataSelect(dataClicada);
 
@@ -220,23 +246,23 @@ function CalendarGrid({ agendas, onCreateAgenda, onDeleteAgenda, onDataSelect })
 
     if (!duploClique) return;
 
-    const titulo = prompt('Título do evento:')?.trim();
-    if (!titulo) return;
+    setCriacao({
+      titulo: '',
+      data: info.dateStr,
+      data_fim: null,
+      dia_inteiro: true,
+    });
+  };
 
-    setError('');
-    try {
-      await onCreateAgenda({
-        titulo,
-        data: info.dateStr,
-        data_fim: null,
-        dia_inteiro: true,
-      });
-    } catch (requestError) {
-      setError(requestError.message || 'Não foi possível salvar a tarefa.');
-    }
+  const salvarCriacao = async (dados) => {
+    await onCreateAgenda(dados);
+    setCriacao(null);
   };
 
   const handleEventClick = async (info) => {
+    // Eventos de compromissos são gerados pela recorrência e não podem ser excluídos por aqui.
+    if (info.event.extendedProps?.compromisso) return;
+
     if (confirm(`Remover "${info.event.title}"?`)) {
       setError('');
       try {
@@ -259,7 +285,10 @@ function CalendarGrid({ agendas, onCreateAgenda, onDeleteAgenda, onDataSelect })
         fixedWeekCount={false}
         dayMaxEvents={2}
         moreLinkText={(quantidade) => `+${quantidade}`}
-        datesSet={ajustarAlturaPorVisao}
+        selectable={true}
+        selectMinDistance={10}
+        select={handleSelect}
+        datesSet={aoMudarPeriodo}
         dateClick={handleDateClick}
         eventClick={handleEventClick}
         slotMinTime="00:00:00"
@@ -272,6 +301,13 @@ function CalendarGrid({ agendas, onCreateAgenda, onDeleteAgenda, onDataSelect })
           right: 'dayGridMonth,timeGridWeek,timeGridDay',
         }}
       />
+      {criacao && (
+        <CriarEvent
+          valoresIniciais={criacao}
+          onSalvar={salvarCriacao}
+          onFechar={() => setCriacao(null)}
+        />
+      )}
     </div>
   );
 }
