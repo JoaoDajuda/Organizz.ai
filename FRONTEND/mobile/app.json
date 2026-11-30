@@ -4,26 +4,19 @@
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/logoMinimal.png",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/logoMinimal.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#061827"
-    },
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/logoMinimal.png",
+        "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#061827"
-      },
-      "edgeToEdgeEnabled": true
+      }
     },
     "web": {
-      "favicon": "./assets/logoMinimal.png"
+      "favicon": "./assets/icon.png"
     },
     "plugins": [
       "expo-status-bar"
