@@ -1,0 +1,6 @@
+2026-11-30 20:19:34,544 INFO sqlalchemy.engine.Engine SELECT DATABASE()
+2026-11-30 20:19:34,545 INFO sqlalchemy.engine.Engine [raw sql] {}
+2026-11-30 20:19:34,545 INFO sqlalchemy.engine.Engine SELECT @@sql_mode
+2026-11-30 20:19:34,546 INFO sqlalchemy.engine.Engine [raw sql] {}
+2026-11-30 20:19:34,546 INFO sqlalchemy.engine.Engine SELECT @@lower_case_table_names
+2026-11-30 20:19:34,546 INFO sqlalchemy.engine.Engine [raw sql] {}

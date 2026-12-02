@@ -16,13 +16,21 @@ def pegar_sessao():
 def verificar_token(token: str = Depends(oauth2_schema), session: Session = Depends(pegar_sessao)):
     """Essa função é necessária por fazer com que os usuários precisem logar pra acessar certas rotas"""
     try:
-        dict_info = jwt.decode(token, SECRET_KEY, ALGORITHM)
+        dict_info = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         id_usuario = dict_info.get("sub")
 
     except JWTError:
         raise HTTPException(status_code=401, detail="Acesso Negado, verifique a validade do token...")
-    
-    usuario = session.query(Usuario).filter(Usuario.id_usuario == 1).first()
+
+    if not id_usuario:
+        raise HTTPException(status_code=401, detail="Acesso Negado, token sem usuário...")
+
+    try:
+        id_usuario = int(id_usuario)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=401, detail="Acesso Negado, token inválido...")
+
+    usuario = session.query(Usuario).filter(Usuario.id_usuario == id_usuario).first()
     if not usuario:
         raise HTTPException(status_code=401, detail="Acesso Inválido")
     return usuario

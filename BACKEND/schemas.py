@@ -51,3 +51,12 @@ class ResetSenhaSchema(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class ConexaoBancariaSchema(BaseModel):
+    """Payload devolvido pelo widget da Pluggy no onSuccess."""
+
+    item_id: str
+
+    class Config:
+        from_attributes = True
