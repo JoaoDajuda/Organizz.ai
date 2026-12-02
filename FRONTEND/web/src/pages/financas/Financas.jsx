@@ -37,7 +37,16 @@ function dataAtualLocal() {
 }
 
 function mesmoMes(dataIso) {
-    const data = new Date(dataIso)
+    const texto = String(dataIso ?? "")
+    const dataDoCadastro = /^(\d{4})-(\d{2})-\d{2}/.exec(texto)
+    if (dataDoCadastro) {
+        const ano = Number(dataDoCadastro[1])
+        const mes = Number(dataDoCadastro[2]) - 1
+        const hoje = new Date()
+        return mes === hoje.getMonth() && ano === hoje.getFullYear()
+    }
+
+    const data = new Date(texto)
     const hoje = new Date()
     return data.getMonth() === hoje.getMonth() && data.getFullYear() === hoje.getFullYear()
 }
@@ -79,6 +88,17 @@ export default function Financas() {
     const [enviando, setEnviando] = useState(false)
     const [erroForm, setErroForm] = useState("")
     const [mensagemForm, setMensagemForm] = useState("")
+    const [confirmacaoGasto, setConfirmacaoGasto] = useState(null)
+
+    useEffect(() => {
+        if (!confirmacaoGasto) return undefined
+
+        const fecharComEscape = (evento) => {
+            if (evento.key === "Escape" && !enviando) setConfirmacaoGasto(null)
+        }
+        window.addEventListener("keydown", fecharComEscape)
+        return () => window.removeEventListener("keydown", fecharComEscape)
+    }, [confirmacaoGasto, enviando])
 
     useEffect(() => {
         let ativo = true
@@ -169,12 +189,34 @@ export default function Financas() {
         setForm((atual) => ({ ...atual, [campo]: valor }))
     }
 
+    async function registrarValor(dadosValor) {
+        setErroForm("")
+        setMensagemForm("")
+        setEnviando(true)
+        try {
+            const criada = await CriarValor(dadosValor)
+            setMovimentacoes((atuais) => [criada, ...atuais])
+            setMensagemForm(
+                dadosValor.tipo_valor === "Entrada"
+                    ? "Entrada registrada com sucesso!"
+                    : "Gasto registrado com sucesso!"
+            )
+            setForm((atual) => ({ ...atual, valor: "" }))
+            setConfirmacaoGasto(null)
+        } catch (error) {
+            setErroForm(error.message || "Não foi possível registrar o valor.")
+        } finally {
+            setEnviando(false)
+        }
+    }
+
     async function enviarForm(evento) {
         evento.preventDefault()
         setErroForm("")
         setMensagemForm("")
 
-        const valorNumerico = Number(form.valor)
+        const valorNormalizado = String(form.valor).trim().replace(",", ".")
+        const valorNumerico = Number(valorNormalizado)
         if (!form.valor || Number.isNaN(valorNumerico) || valorNumerico <= 0) {
             setErroForm("Informe um valor maior que zero.")
             return
@@ -184,26 +226,29 @@ export default function Financas() {
             return
         }
 
-        setEnviando(true)
-        try {
-            const criada = await CriarValor({
-                tipo_valor: form.tipo,
-                valor: valorNumerico,
-                categoria: form.tipo === "Saida" ? form.categoria : null,
-                data: form.data || null,
-            })
-            setMovimentacoes((atuais) => [criada, ...atuais])
-            setMensagemForm(
-                form.tipo === "Entrada"
-                    ? "Entrada registrada com sucesso!"
-                    : "Gasto registrado com sucesso!"
-            )
-            setForm((atual) => ({ ...atual, valor: "" }))
-        } catch (error) {
-            setErroForm(error.message || "Não foi possível registrar o valor.")
-        } finally {
-            setEnviando(false)
+        const dadosValor = {
+            tipo_valor: form.tipo,
+            valor: valorNumerico,
+            categoria: form.tipo === "Saida" ? form.categoria : null,
+            data: form.data || null,
         }
+        if (
+            dadosValor.tipo_valor === "Saida"
+            && totalEntradas > 0
+            && valorNumerico > totalEntradas * 0.8
+        ) {
+            setConfirmacaoGasto(dadosValor)
+            return
+        }
+
+        await registrarValor(dadosValor)
+    }
+
+    async function confirmarGasto() {
+        if (!confirmacaoGasto) return
+        const dadosValor = confirmacaoGasto
+        setConfirmacaoGasto(null)
+        await registrarValor(dadosValor)
     }
 
     return (
@@ -346,6 +391,71 @@ export default function Financas() {
                     </form>
                 </div>
             </section>
+
+            {confirmacaoGasto && (
+                <div
+                    className="modal-overlay"
+                    onMouseDown={(evento) => {
+                        if (evento.target === evento.currentTarget && !enviando) {
+                            setConfirmacaoGasto(null)
+                        }
+                    }}
+                >
+                    <section
+                        className="modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="financas-aviso-titulo"
+                        aria-describedby="financas-aviso-mensagem"
+                        onMouseDown={(evento) => evento.stopPropagation()}
+                    >
+                        <header className="modal__cabecalho">
+                            <div>
+                                <p className="modal__eyebrow">ATENÇÃO AO ORÇAMENTO</p>
+                                <h2 id="financas-aviso-titulo">Custo elevado</h2>
+                            </div>
+                            <button
+                                type="button"
+                                className="modal__fechar"
+                                aria-label="Cancelar registro"
+                                onClick={() => setConfirmacaoGasto(null)}
+                                disabled={enviando}
+                            >
+                                ×
+                            </button>
+                        </header>
+                        <div className="modal__corpo">
+                            <p id="financas-aviso-mensagem" className="financasAvisoMensagem">
+                                Você tem certeza sobre esse custo? Ele pode colocar sua reserva em risco.
+                            </p>
+                            <p className="financasAvisoLimite">
+                                O gasto de {formatoMoeda.format(confirmacaoGasto.valor)} ultrapassa
+                                80% das suas entradas registradas neste mês
+                                ({formatoMoeda.format(totalEntradas)}).
+                            </p>
+                            <div className="modal__acoes">
+                                <button
+                                    type="button"
+                                    className="modal__botao modal__botao--secundario"
+                                    autoFocus
+                                    onClick={() => setConfirmacaoGasto(null)}
+                                    disabled={enviando}
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="button"
+                                    className="modal__botao modal__botao--primario"
+                                    onClick={confirmarGasto}
+                                    disabled={enviando}
+                                >
+                                    {enviando ? "Registrando..." : "Confirmar gasto"}
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            )}
         </div>
     )
 }

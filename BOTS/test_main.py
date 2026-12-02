@@ -6,6 +6,74 @@ from langchain_core.messages import AIMessageChunk
 
 
 class ConversationActionTests(unittest.IsolatedAsyncioTestCase):
+    async def test_upcoming_agenda_question_uses_real_backend_data(self):
+        payload = main.ChatRequest(input=[
+            main.MessageItem(
+                id="turn-1",
+                sender="user",
+                content="Quais são meus compromissos próximos?",
+            ),
+        ])
+        backend = AsyncMock(return_value=[
+            {
+                "id_agenda": 1,
+                "titulo": "Reunião",
+                "data": "2026-12-10T12:00",
+                "status": "pendente",
+            },
+        ])
+        with patch.object(main, "request_backend", backend):
+            pending, reply = await main._processar_turno(payload, {}, "token", None)
+
+        self.assertIsNone(pending)
+        self.assertIn("Reunião", reply)
+        backend.assert_awaited_once_with("GET", "/agendas", "token")
+
+    async def test_finance_question_calculates_real_balance(self):
+        payload = main.ChatRequest(input=[
+            main.MessageItem(
+                id="turn-1",
+                sender="user",
+                content="Qual é meu saldo?",
+            ),
+        ])
+        backend = AsyncMock(return_value=[
+            {"tipo_valor": "Entrada", "valor": 100},
+            {"tipo_valor": "Saida", "valor": 30},
+        ])
+        with patch.object(main, "request_backend", backend):
+            pending, reply = await main._processar_turno(payload, {}, "token", None)
+
+        self.assertIsNone(pending)
+        self.assertIn("R$ 70,00", reply)
+        backend.assert_awaited_once_with("GET", "/valores", "token")
+
+    async def test_10_12_is_future_when_today_is_december_first(self):
+        class NoModelCall:
+            async def astream(self, _messages):
+                raise AssertionError("A solicitação explícita não deve depender do modelo.")
+                yield
+
+        payload = main.ChatRequest(input=[
+            main.MessageItem(
+                id="turn-1",
+                sender="user",
+                content="marca uma reuniao para o dia 10/12",
+            ),
+        ])
+        backend = AsyncMock()
+        with (
+            patch.object(main, "_hoje_local", return_value=main.date(2026, 12, 1)),
+            patch.object(main, "llm_with_tools", NoModelCall()),
+            patch.object(main, "request_backend", backend),
+        ):
+            pending, prompt = await main._processar_turno(payload, {}, "token", None)
+
+        self.assertEqual(pending["kind"], "create_agenda_draft")
+        self.assertIn("2026-12-10", prompt)
+        self.assertIn("horário", prompt)
+        backend.assert_not_awaited()
+
     async def test_event_request_asks_for_missing_time_then_creates_event(self):
         class NoModelCall:
             async def astream(self, _messages):
@@ -144,6 +212,67 @@ class ConversationActionTests(unittest.IsolatedAsyncioTestCase):
             patch.object(main, "request_backend", backend),
         ):
             pending, reply = await main._processar_turno(payload, {}, "token", None)
+
+        self.assertIsNone(pending)
+        self.assertIn("R$ 4,00", reply)
+        backend.assert_awaited_once_with(
+            "POST",
+            "/valores",
+            "token",
+            {
+                "tipo_valor": "Saida",
+                "valor": 4.0,
+                "categoria": "Alimentação",
+            },
+        )
+
+    async def test_add_amount_without_type_clarifies_then_completes_without_model(self):
+        class NoModelCall:
+            async def astream(self, _messages):
+                raise AssertionError("A solicitação deve ser resolvida sem o modelo.")
+                yield
+
+        backend = AsyncMock(return_value={"id": 14})
+        with (
+            patch.object(main, "llm_with_tools", NoModelCall()),
+            patch.object(main, "request_backend", backend),
+        ):
+            payload = main.ChatRequest(input=[
+                main.MessageItem(
+                    id="turn-1",
+                    sender="user",
+                    content="Adiciona 4 reais para mim",
+                ),
+            ])
+            pending, reply = await main._processar_turno(payload, {}, "token", None)
+
+            self.assertEqual(pending["kind"], "create_value_draft")
+            self.assertEqual(pending["args"]["valor"], 4)
+            self.assertIsNone(pending["args"]["categoria"])
+            self.assertIn("entrada ou uma saída", reply)
+            backend.assert_not_awaited()
+
+            followup = main.ChatRequest(input=[
+                *payload.input,
+                main.MessageItem(
+                    id="turn-2",
+                    sender="user",
+                    content="Foi um gasto",
+                ),
+            ])
+            pending, reply = await main._processar_turno(
+                followup, {}, "token", pending
+            )
+            self.assertIn("categoria", reply)
+
+            followup.input.append(main.MessageItem(
+                id="turn-3",
+                sender="user",
+                content="alimentação",
+            ))
+            pending, reply = await main._processar_turno(
+                followup, {}, "token", pending
+            )
 
         self.assertIsNone(pending)
         self.assertIn("R$ 4,00", reply)
