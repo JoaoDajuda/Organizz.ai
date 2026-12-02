@@ -75,12 +75,12 @@
     width: clamp(80px, 12vw, 150px);
     height: auto;
     max-width: 100%;
+    margin: 10%;
 }
 
 .davidImage {
     display: flex;
-    width: auto;
-    max-width: min(220px, 90%);
+    width: 90%;
     height: auto;
     margin-top: auto;
 }
@@ -103,7 +103,7 @@
 .content {
     grid-column: 2;
     grid-row: 2;
-    padding: clamp(12px, 2vw, 20px);
+    padding: clamp(10px, 2vw, 20px);
     box-sizing: border-box;
     border-top: 30px solid transparent;
     border-image-slice: fill 0;
