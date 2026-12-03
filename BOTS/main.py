@@ -460,7 +460,7 @@ def _extrair_valor_monetario(texto: str) -> Optional[float]:
     patterns = (
         rf"\br\$\s*({numero})",
         rf"(?<!\w)({numero})\s*reais?\b",
-        rf"\b(?:gastei|paguei|comprei|recebi|ganhei)\s+(?:hoje|ontem\s+)?({numero})(?!\w)",
+        rf"\b(?:gastei|paguei|comprei|perdi|recebi|ganhei)\s+(?:hoje|ontem\s+)?({numero})(?!\w)",
     )
     match = next(
         (found for pattern in patterns if (found := re.search(pattern, texto, re.IGNORECASE))),
@@ -483,7 +483,7 @@ def _extrair_valor_monetario(texto: str) -> Optional[float]:
 
 def _extrair_categoria(texto: str) -> Optional[str]:
     match = re.search(
-        r"\b(?:categoria(?:\s+de)?|de|em|com|na|no|para)\s*[:=]?\s*"
+        r"\b(?:categoria(?:\s+de)?|de|em|com|na|no)\s*[:=]?\s*"
         r"(?:(?:a|o|as|os|da|do|das|dos)\s+)?"
         r"([A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 _-]*?)"
         r"(?=\s+(?:hoje|ontem|amanha|amanhã)\b|[,;.!?]|$)",
@@ -498,7 +498,10 @@ def _extrair_categoria(texto: str) -> Optional[str]:
 
 def _inferir_tipo_movimentacao(texto: str) -> Optional[str]:
     normalized = _normalizar_texto(texto)
-    if re.search(r"\b(gastei|paguei|comprei|desembolsei|saida|despesa)\b", normalized):
+    if re.search(
+        r"\b(gastei|gasto|gastos|paguei|comprei|desembolsei|perdi|saida|despesa)\b",
+        normalized,
+    ):
         return "Saida"
     if re.search(r"\b(recebi|ganhei|entrou|depositaram|entrada|receita)\b", normalized):
         return "Entrada"
@@ -514,16 +517,17 @@ def _interpretar_pedido_movimentacao(texto: str) -> Optional[dict]:
 
     tipo = _inferir_tipo_movimentacao(texto)
     explicit_write = re.search(
-        r"\b(gastei|paguei|comprei|desembolsei|recebi|ganhei|entrou|depositaram)\b",
+        r"\b(gastei|paguei|comprei|desembolsei|perdi|recebi|ganhei|entrou|depositaram)\b",
         normalized,
     )
     generic_write = re.search(
         r"\b(registre|registrar|registra|registrei|lance|lancar|lancei|anote|anotar|anotei|"
-        r"adicionar|adicione|adicionei|cadastre|cadastrar|cadastrei)\b",
+        r"adicionar|adiciona|adicione|adicionei|adicionando|cadastre|cadastrar|cadastrei)\b",
         normalized,
     )
     typed_write = re.search(r"\b(entrada|receita|saida|despesa)\b", normalized)
-    if not explicit_write and not (generic_write and typed_write):
+    has_amount = _extrair_valor_monetario(texto) is not None
+    if not explicit_write and not (generic_write and (typed_write or has_amount)):
         return None
 
     args = {
@@ -660,7 +664,7 @@ def _extrair_hora_evento(texto: str) -> Optional[str]:
 def _eh_pedido_criar_evento(texto: str) -> bool:
     normalized = _normalizar_texto(texto)
     explicit = re.search(
-        r"\b(?:agende|agendar|agendamento)\b|"
+        r"\b(?:agende|agendar|agendamento|marque|marcar|marca)\b|"
         r"\b(?:crie|criar|adicione|adicionar|coloque)\b.{0,40}"
         r"\b(?:agendamento|agenda|evento|compromisso)\b",
         normalized,
@@ -700,7 +704,7 @@ def _extrair_titulo_evento(texto: str) -> Optional[str]:
     )
     title = re.sub(
         r"\b(?:niza|por favor|agende|agendar|agendamento|agenda|crie|criar|"
-        r"adicione|adicionar|coloque|marque|marcar|evento|compromisso|tenho|"
+        r"adicione|adicionar|coloque|marque|marcar|marca|evento|compromisso|tenho|"
         r"um|uma|para|no|na|dia|data|de|do|da|em|às|as|o|a)\b",
         " ",
         title,
@@ -1198,6 +1202,59 @@ async def _processar_turno(
         return await _responder_pendente(pending, latest_user_message.content, token)
 
     latest_user_text = latest_user_message.content if latest_user_message else ""
+    normalized_latest_text = _normalizar_texto(latest_user_text)
+    if re.match(r"^(?:oi|ola|oie|bom dia|boa tarde|boa noite)\b", normalized_latest_text):
+        if re.search(r"\b(compromiss|agend|reuniao|gasto|financ|dinheiro|rotina)\b", normalized_latest_text):
+            pass
+        elif len(normalized_latest_text) < 80:
+            return None, "Oi! Posso ajudar com seus gastos, entradas, compromissos ou planejamento financeiro."
+
+    if re.search(
+        r"\b(quais|qual|quando|meus|minha|minhas|lista|listar|proximos?|agenda|compromissos?|reunioes?)\b",
+        normalized_latest_text,
+    ) and re.search(r"\b(compromiss|agend|reunia|agenda|proxim\w*)\b", normalized_latest_text):
+        registros = await request_backend("GET", "/agendas", token)
+        pendentes = [item for item in registros if item.get("status") != "concluida"]
+        if not pendentes:
+            return None, "Você não tem compromissos pendentes."
+        pendentes.sort(key=lambda item: str(item.get("data") or ""))
+        return None, "Meus compromissos próximos:\n" + "\n".join(
+            _formatar_compromisso(item) for item in pendentes[:20]
+        )
+
+    explicit_finance_write = re.search(
+        r"\b(gastei|paguei|comprei|desembolsei|perdi|recebi|ganhei|entrou|depositaram)\b",
+        normalized_latest_text,
+    )
+    if not explicit_finance_write and re.search(
+        r"\b(quanto|saldo|gastei|gastos|gast|entradas?|movimentacoes?|dinheiro|financas?)\b",
+        normalized_latest_text,
+    ):
+        registros = await request_backend("GET", "/valores", token)
+        entradas = sum(
+            float(item.get("valor", 0))
+            for item in registros
+            if item.get("tipo_valor") == "Entrada"
+        )
+        saidas = sum(
+            float(item.get("valor", 0))
+            for item in registros
+            if item.get("tipo_valor") == "Saida"
+        )
+        entradas_formatadas = f"{entradas:.2f}".replace(".", ",")
+        saidas_formatadas = f"{saidas:.2f}".replace(".", ",")
+        saldo_formatado = f"{entradas - saidas:.2f}".replace(".", ",")
+        if re.search(r"\bsaldo\b", normalized_latest_text):
+            return None, f"Seu saldo atual é R$ {saldo_formatado}."
+        if re.search(r"\b(entrada|entradas)\b", normalized_latest_text):
+            return None, f"Suas entradas registradas somam R$ {entradas_formatadas}."
+        if re.search(r"\b(gasto|gastos|gastei|gastando)\b", normalized_latest_text):
+            return None, f"Você gastou R$ {saidas_formatadas} no total."
+        return None, (
+            f"Resumo financeiro: entradas R$ {entradas_formatadas}, "
+            f"gastos R$ {saidas_formatadas} e saldo R$ {saldo_formatado}."
+        )
+
     direct_event_request = _interpretar_pedido_criar_evento(payload.input)
     if direct_event_request is not None:
         return await _preparar_criacao_evento(
@@ -1216,10 +1273,16 @@ async def _processar_turno(
 
     response = None
     content_chunks = []
-    async for chunk in llm_with_tools.astream(format_messages(payload, profile)):
-        response = chunk if response is None else response + chunk
-        if isinstance(chunk.content, str) and chunk.content:
-            content_chunks.append(chunk.content)
+    try:
+        async with asyncio.timeout(90):
+            async for chunk in llm_with_tools.astream(format_messages(payload, profile)):
+                response = chunk if response is None else response + chunk
+                if isinstance(chunk.content, str) and chunk.content:
+                    content_chunks.append(chunk.content)
+    except asyncio.TimeoutError:
+        return None, "O modelo demorou demais para responder. Tente novamente em alguns segundos."
+    except Exception:
+        return None, "O modelo local da Niza está indisponível no momento. Reinicie o serviço Ollama e tente novamente."
     if response is None:
         return None, ""
     tool_calls = getattr(response, "tool_calls", [])
@@ -1261,7 +1324,7 @@ async def _processar_turno(
 llm = ChatOllama(
     model="llama3.2",
     temperature=0.7,
-    num_predict=120
+    num_predict=96
 )
 llm_with_tools = llm.bind_tools(_ACTION_TOOLS)
 
@@ -1371,7 +1434,6 @@ async def chat_niza_stream(websocket: WebSocket):
             await websocket.close(code=1013, reason="Backend indisponível")
             return
 
-        pending_action = None
         await websocket.send_json({"type": "authenticated"})
 
         while True:
@@ -1429,8 +1491,8 @@ async def chat_niza_stream(websocket: WebSocket):
             })
 
             try:
-                current_pending = pending_action
-                pending_action = None
+                pending_key = _conversation_key(payload, auth_message["token"])
+                current_pending = _take_pending_action(pending_key)
 
                 async def send_delta(text: str):
                     await websocket.send_json({
@@ -1446,6 +1508,7 @@ async def chat_niza_stream(websocket: WebSocket):
                     current_pending,
                     on_stream_chunk=send_delta,
                 )
+                _store_pending_action(pending_key, pending_action)
                 if reply:
                     await send_delta(str(reply))
 

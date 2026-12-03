@@ -4,7 +4,7 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 VENV="$ROOT/.venv"
 LOG_DIR="$ROOT/.dev-logs"
-WITH_OLLAMA=0
+WITH_OLLAMA=1
 CHECK_ONLY=0
 PIDS=()
 SERVICE_NAMES=()
@@ -12,8 +12,9 @@ SERVICE_NAMES=()
 usage() {
     cat <<'EOF'
 Uso:
-    ./dev.sh                 Inicia backend, bot e web sem iniciar o Ollama
-    ./dev.sh --with-ollama   Inicia também o Ollama e baixa llama3.2 se necessário
+    ./dev.sh                 Inicia backend, bot, web e Ollama
+    ./dev.sh --without-ollama Inicia sem o Ollama
+    ./dev.sh --with-ollama   Alias mantido para iniciar com o Ollama
     ./dev.sh --check         Confere os pré-requisitos sem iniciar serviços
     ./dev.sh --help          Mostra esta ajuda
 EOF
@@ -22,6 +23,7 @@ EOF
 while (($#)); do
     case "$1" in
         --with-ollama) WITH_OLLAMA=1 ;;
+        --without-ollama) WITH_OLLAMA=0 ;;
         --check) CHECK_ONLY=1 ;;
         --help|-h) usage; exit 0 ;;
         *) printf 'Argumento desconhecido: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
@@ -97,7 +99,7 @@ with socket.socket() as server:
 PY
 }
 
-for port in 8000 8001 5173; do
+for port in 8000 8002 5173; do
     if ! port_is_available "$port"; then
         printf 'A porta %s já está em uso. Encerre o serviço que a ocupa e tente novamente.\n' "$port" >&2
         exit 1
@@ -211,11 +213,11 @@ PY
     fi
 fi
 
-start_service backend "$ROOT/BACKEND" "$VENV/bin/uvicorn" main:app --reload --port 8000
-start_service bot "$ROOT/BOTS" "$VENV/bin/uvicorn" main:app --reload --port 8001
+start_service backend "$ROOT/BACKEND" "$VENV/bin/uvicorn" main:app --port 8000
+start_service bot "$ROOT/BOTS" "$VENV/bin/uvicorn" main:app --port 8002
 start_service web "$ROOT/FRONTEND/web" npm run dev -- --host 0.0.0.0
 
-printf '\nProjeto iniciado:\n  Web:     http://localhost:5173\n  Backend: http://localhost:8000\n  Bot WS:  ws://localhost:8001/robo/ws\n'
+printf '\nProjeto iniciado:\n  Web:     http://localhost:5173\n  Backend: http://localhost:8000\n  Bot WS:  ws://localhost:8002/robo/ws\n'
 if ((WITH_OLLAMA)); then
     printf '  Ollama:  http://localhost:11434 (llama3.2)\n'
 else

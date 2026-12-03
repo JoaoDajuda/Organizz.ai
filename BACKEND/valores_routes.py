@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import re
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
@@ -41,8 +42,14 @@ def criar_valor(
 
     data_movimentacao = datetime.now(timezone.utc)
     if dados.data:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", dados.data):
+            raise HTTPException(
+                status_code=422, detail="Data inválida. Use o formato AAAA-MM-DD."
+            )
         try:
-            data_movimentacao = datetime.fromisoformat(dados.data).replace(tzinfo=timezone.utc)
+            data_movimentacao = datetime.strptime(dados.data, "%Y-%m-%d").replace(
+                tzinfo=timezone.utc
+            )
         except ValueError:
             raise HTTPException(
                 status_code=422, detail="Data inválida. Use o formato AAAA-MM-DD."

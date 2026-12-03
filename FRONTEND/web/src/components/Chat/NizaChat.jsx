@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { ObterOnboarding, SalvarOnboarding } from "../../services/api.js"
 import "./NizaChat.css"
 
-const WS_URL = import.meta.env.VITE_BOT_WS_URL || "ws://localhost:8001/robo/ws"
+const WS_URL = import.meta.env.VITE_BOT_WS_URL || "ws://localhost:8002/robo/ws"
 
 const EMPTY_PROFILE = {
     objetivo_financeiro: "",
@@ -62,6 +62,29 @@ export default function NizaChat() {
     const socketRef = useRef(null)
     const messagesRef = useRef(null)
     const shouldAutoScroll = useRef(true)
+    const [conversationId] = useState(() => {
+        const saved = localStorage.getItem("niza_conversation_id")
+        if (saved) return saved
+        const id = globalThis.crypto?.randomUUID?.() || `niza-${Date.now()}`
+        localStorage.setItem("niza_conversation_id", id)
+        return id
+    })
+
+    useEffect(() => {
+        if (!open) return
+        try {
+            const saved = JSON.parse(localStorage.getItem("niza_messages") || "[]")
+            if (Array.isArray(saved)) setMessages(saved.slice(-40))
+        } catch {
+            localStorage.removeItem("niza_messages")
+        }
+    }, [open, conversationId])
+
+    useEffect(() => {
+        if (messages.length > 0) {
+            localStorage.setItem("niza_messages", JSON.stringify(messages.slice(-40)))
+        }
+    }, [messages])
 
     useEffect(() => {
         if (!open) return undefined
@@ -222,6 +245,7 @@ export default function NizaChat() {
             const state = await SalvarOnboarding(respostas)
             setForm(perfilParaFormulario(state.profile))
             setMessages([])
+            localStorage.removeItem("niza_messages")
             setSocketStatus("connecting")
             setConnectionError("")
             setView("chat")
@@ -255,7 +279,12 @@ export default function NizaChat() {
         setMessages((current) => [...current, userMessage])
         setDraft("")
         shouldAutoScroll.current = true
-        socket.send(JSON.stringify({ type: "chat", request_id: requestId, input }))
+        socket.send(JSON.stringify({
+            type: "chat",
+            request_id: requestId,
+            conversation_id: conversationId,
+            input: input.slice(-12),
+        }))
     }
 
     function acompanharRolagem(event) {
@@ -447,6 +476,12 @@ export default function NizaChat() {
                                     id="niza-chat-input"
                                     value={draft}
                                     onChange={(event) => setDraft(event.target.value)}
+                                    onKeyDown={(event) => {
+                                        if (event.key === "Enter" && !event.shiftKey) {
+                                            event.preventDefault()
+                                            event.currentTarget.form?.requestSubmit()
+                                        }
+                                    }}
                                     placeholder="Escreva sua mensagem..."
                                     rows={2}
                                     maxLength={2000}
