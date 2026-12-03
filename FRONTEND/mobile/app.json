@@ -13,7 +13,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#061827"
-      }
+      },
+      "package": "Organizz.AI"
     },
     "web": {
       "favicon": "./assets/icon.png"
@@ -21,6 +22,11 @@
     "plugins": [
       "expo-status-bar",
       "expo-secure-store"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "e6be1d3a-2fd4-46fb-a401-2923301ab049"
+      }
+    }
   }
 }
