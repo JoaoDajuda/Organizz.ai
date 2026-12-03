@@ -2,4 +2,7 @@ venv/
 __pycache__/
 *.pyc
 
+# Segredos e artefatos locais
 .env
+node_modules/
+.dev-logs/
