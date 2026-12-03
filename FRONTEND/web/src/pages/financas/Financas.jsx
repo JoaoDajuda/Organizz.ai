@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Doughnut } from "react-chartjs-2"
 import { ArcElement, Chart as ChartJS, Legend, Tooltip } from "chart.js"
 import { CriarValor, ListarValores } from "../../services/api.js"
+import OpenFinance from "../../components/OpenFinance/OpenFinance.jsx"
 import "./Financas.css"
 
 ChartJS.register(ArcElement, Tooltip, Legend)
@@ -69,6 +70,8 @@ export default function Financas() {
     const [movimentacoes, setMovimentacoes] = useState([])
     const [carregando, setCarregando] = useState(true)
     const [erro, setErro] = useState("")
+    const [dadosBanco, setDadosBanco] = useState({ conexoes: [], resumo: null })
+    const [fonte, setFonte] = useState("banco")
 
     const [form, setForm] = useState({
         tipo: "Saida",
@@ -104,14 +107,18 @@ export default function Financas() {
         [movimentacoes]
     )
 
-    const totalEntradas = useMemo(
+    const resumoBanco = dadosBanco.resumo
+    const temBanco = (dadosBanco.conexoes?.length ?? 0) > 0
+    const usarBanco = temBanco && Boolean(resumoBanco) && fonte === "banco"
+
+    const entradasManuais = useMemo(
         () => doMes
             .filter((movimento) => movimento.tipo_valor === "Entrada")
             .reduce((soma, movimento) => soma + movimento.valor, 0),
         [doMes]
     )
 
-    const gastosPorTipo = useMemo(() => {
+    const gastosPorTipoManuais = useMemo(() => {
         const acumulado = new Map()
         doMes
             .filter((movimento) => movimento.tipo_valor === "Saida")
@@ -124,8 +131,23 @@ export default function Financas() {
             .sort((a, b) => b.valor - a.valor)
     }, [doMes])
 
-    const totalGastos = gastosPorTipo.reduce((soma, gasto) => soma + gasto.valor, 0)
-    const saldo = totalEntradas - totalGastos
+    const gastosPorTipo = useMemo(() => {
+        if (!usarBanco) return gastosPorTipoManuais
+        return (resumoBanco.gastos_por_categoria ?? []).map((item) => ({
+            tipo: item.categoria,
+            valor: Number(item.total),
+        }))
+    }, [usarBanco, resumoBanco, gastosPorTipoManuais])
+
+    const totalEntradas = usarBanco
+        ? Number(resumoBanco.entradas ?? 0)
+        : entradasManuais
+    const totalGastos = usarBanco
+        ? Number(resumoBanco.gastos ?? 0)
+        : gastosPorTipoManuais.reduce((soma, gasto) => soma + gasto.valor, 0)
+    const saldo = usarBanco
+        ? Number(resumoBanco.saldo_periodo ?? 0)
+        : totalEntradas - totalGastos
     const temDados = gastosPorTipo.length > 0
 
     const dadosGrafico = useMemo(() => ({
@@ -159,11 +181,11 @@ export default function Financas() {
                 },
             },
             textoCentro: {
-                titulo: "Total do mês",
+                titulo: usarBanco ? "Total do período" : "Total do mês",
                 valor: formatoMoeda.format(totalGastos),
             },
         },
-    }), [totalGastos])
+    }), [totalGastos, usarBanco])
 
     function atualizarForm(campo, valor) {
         setForm((atual) => ({ ...atual, [campo]: valor }))
@@ -210,8 +232,14 @@ export default function Financas() {
         <div className="PaginaFinancas">
             <header className="financasTopo">
                 <h1 className="financasTitulo">Finanças</h1>
-                <p className="financasSubtitulo">Como seus gastos estão distribuídos neste mês</p>
+                <p className="financasSubtitulo">
+                    {usarBanco
+                        ? `Gastos dos bancos conectados nos últimos ${resumoBanco.periodo_dias ?? 30} dias`
+                        : "Como seus gastos estão distribuídos neste mês"}
+                </p>
             </header>
+
+            <OpenFinance onResumo={setDadosBanco} />
 
             {carregando && <p role="status">Carregando movimentações...</p>}
             {erro && <p role="alert">{erro}</p>}
@@ -239,15 +267,36 @@ export default function Financas() {
 
             <section className="financasCorpo">
                 <div className="financasCardGrafico">
-                    <h2 className="cardTitulo">Gastos por tipo</h2>
+                    <div className="cardCabecalho">
+                        <h2 className="cardTitulo">Gastos por tipo</h2>
+                        {temBanco && resumoBanco && (
+                            <div className="fonteSeletor" role="group" aria-label="Fonte dos dados do gráfico">
+                                <button
+                                    type="button"
+                                    className={`fonteBotao ${fonte === "banco" ? "ativo" : ""}`}
+                                    onClick={() => setFonte("banco")}
+                                >
+                                    Banco
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`fonteBotao ${fonte === "manual" ? "ativo" : ""}`}
+                                    onClick={() => setFonte("manual")}
+                                >
+                                    Meus lançamentos
+                                </button>
+                            </div>
+                        )}
+                    </div>
                     {temDados ? (
                         <div className="graficoArea">
                             <Doughnut data={dadosGrafico} options={opcoesGrafico} plugins={[pluginTextoCentro]} />
                         </div>
                     ) : (
                         <p className="graficoVazio">
-                            Nenhuma saída registrada neste mês. Adicione um valor ao lado para
-                            começar a acompanhar seus gastos.
+                            {usarBanco
+                                ? "Nenhum gasto encontrado nos bancos conectados neste período."
+                                : "Nenhuma saída registrada neste mês. Adicione um valor ao lado para começar a acompanhar seus gastos."}
                         </p>
                     )}
                 </div>
@@ -277,7 +326,11 @@ export default function Financas() {
                                 })}
                             </ul>
                         ) : (
-                            <p className="listaVazia">Nenhum gasto registrado neste mês.</p>
+                            <p className="listaVazia">
+                                {usarBanco
+                                    ? "Nenhum gasto dos bancos neste período."
+                                    : "Nenhum gasto registrado neste mês."}
+                            </p>
                         )}
                     </aside>
 

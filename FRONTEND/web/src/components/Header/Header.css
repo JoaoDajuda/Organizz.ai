@@ -1,16 +1,28 @@
 .MainContainer {
     position: relative;
     display: grid;
-    grid-template-columns: 17.68% 1fr;
-    grid-template-rows: auto 1fr;
-    min-height: 100vh;
+    /* 17.68% em telas grandes; mínimo de 150px para o menu não ser
+       esmagado (os rótulos "ROTINA"/"FINANÇAS" eram cortados). */
+    grid-template-columns: max(150px, 17.68%) 1fr;
+    /* A linha do conteúdo ocupa o espaço restante e é ela que rola.
+       1fr com min-height: 0 permite que o conteúdo encolha em vez de
+       empurrar a página inteira. */
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
     padding: clamp(12px, 2vw, 20px);
     padding-bottom: clamp(4px, 1vw, 5px);
     box-sizing: border-box;
 }
 
+/* A moldura é desenhada para o tamanho da janela: o divisor vertical
+   fica em 17,6% da largura e a faixa superior em 9,6% da altura.
+   Se ela acompanhar a altura total do documento (que cresce conforme o
+   conteúdo), essas proporções esticam e a faixa de cima passa a cobrir
+   o header e o título da página. Por isso ela fica presa ao viewport. */
 .MainContainer-borda {
-    position: absolute;
+    position: fixed;
     inset: 0;
     width: 100%;
     height: 100%;
@@ -94,10 +106,67 @@
     justify-content: space-between;
     align-items: center;
     width: 90%;
+    min-width: 0;
+    gap: clamp(8px, 1.5vw, 20px);
+    margin-top: 1%;
 }
 
 .title {
     color: #C9A94D;
+    margin: 0;
+    min-width: 0;
+    font-size: clamp(1rem, 1.6vw + 0.7rem, 2rem);
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+}
+
+/* Em telas menores o header usa toda a coluna disponível. */
+@media (max-width: 820px) {
+    .Header {
+        width: 100%;
+    }
+
+    /* Menu lateral mais estreito: reduz o respiro dos links para
+       "ROTINA"/"FINANÇAS" não serem cortados pela coluna. */
+    .ItensMenu {
+        margin-left: 2%;
+    }
+
+    .ItensMenu a {
+        padding: 6px 8px;
+        font-size: 0.78rem;
+        letter-spacing: 0.03em;
+    }
+}
+
+/* Abaixo de 700px o botão desce para a própria linha, para não
+   disputar espaço com um título que já quebrou. */
+@media (max-width: 700px) {
+    .Header {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        row-gap: 8px;
+    }
+
+    .title {
+        flex: 1 1 100%;
+    }
+}
+
+/* Em janelas baixas a faixa superior da moldura (9,6% da altura)
+   fica muito próxima do topo. Compacta o header para ele continuar
+   acima da linha interna da moldura. */
+@media (max-height: 640px) {
+    .Header {
+        margin-top: 0;
+    }
+
+    .title {
+        font-size: clamp(0.9rem, 1vw + 0.5rem, 1.5rem);
+        line-height: 1.1;
+    }
 }
 
 .content {
@@ -111,19 +180,48 @@
     border-image-repeat: repeat;
     color: white;
     font-size: clamp(0.9rem, 0.5vw + 0.75rem, 1rem);
+    /* O shell fica parado (moldura, menu e header); só o conteúdo rola. */
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(201, 169, 77, 0.5) transparent;
+    /* Afasta a barra de rolagem da faixa direita da moldura (2,07% da
+       largura), para ela não ficar escondida atrás do PNG. */
+    margin-right: max(0px, 2vw - 18px);
+}
+
+.content::-webkit-scrollbar {
+    width: 8px;
+}
+
+.content::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.content::-webkit-scrollbar-thumb {
+    background: rgba(201, 169, 77, 0.4);
+    border-radius: 999px;
+}
+
+.content::-webkit-scrollbar-thumb:hover {
+    background: rgba(201, 169, 77, 0.65);
 }
 
 .logout-button {
     display: flex;
     align-items: center;
     gap: 15px;
-    padding: 5px 10px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: clamp(4px, 0.6vw, 5px) clamp(8px, 1vw, 10px);
     background: rgba(7, 20, 35, 0.85);
     color: var(--color-gold, #C9A94D);
     border: 1px solid #bd9841;
     border-radius: 8px;
     font-family: inherit;
-    font-size: 16px;
+    font-size: clamp(0.85rem, 0.4vw + 0.65rem, 1rem);
     cursor: pointer;
     transition: all 0.3s ease;
 }

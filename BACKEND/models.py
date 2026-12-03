@@ -33,6 +33,7 @@ class Usuario(SQLModel, table=True):
     valores: list["Valores"] = Relationship(back_populates="usuario")
     perfil_onboarding: Optional["PerfilOnboarding"] = Relationship(back_populates="usuario")
     compromissos: list["CompromissoDiario"] = Relationship(back_populates="usuario")
+    conexoes_bancarias: list["ConexaoBancaria"] = Relationship(back_populates="usuario")
 
 
 class PerfilOnboarding(SQLModel, table=True):
@@ -97,3 +98,22 @@ class Valores(SQLModel, table=True):
     data_movimentacao: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     usuario: Optional[Usuario] = Relationship(back_populates="valores")
+
+
+class ConexaoBancaria(SQLModel, table=True):
+    """Vínculo entre um usuário do Organizz.ai e um item da Pluggy.
+
+    O item representa o consentimento do usuário em um banco. Nunca guardamos
+    credenciais bancárias: apenas o `item_id` retornado pelo widget.
+    """
+
+    id_conexao: Optional[int] = Field(default=None, primary_key=True)
+    id_usuario: int = Field(foreign_key="usuario.id_usuario", index=True)
+    item_id: str = Field(max_length=100, unique=True, index=True)
+    status: Optional[str] = Field(default=None, max_length=50)
+    status_detail: Optional[str] = Field(default=None, max_length=200)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    deleted_at: Optional[datetime] = Field(default=None)
+
+    usuario: Optional[Usuario] = Relationship(back_populates="conexoes_bancarias")

@@ -17,7 +17,6 @@ export default function Header() {
     }
 
     // O título acompanha a rota atual (useLocation reage à navegação SPA);
-    // rotas sem título definido mostram o nome do app
     const { pathname } = useLocation()
     const title = TITULOS_POR_ROTA[pathname] ?? "Organizz.ai"
 

@@ -178,6 +178,80 @@ export async function ExcluirValor(idValor) {
     }
 }
 
+function criarErroApi(mensagem, diagnostico) {
+    const erro = new Error(mensagem);
+    erro.status = diagnostico?.status;
+    erro.codigo = diagnostico?.codigo;
+    return erro;
+}
+
+export async function CriarConnectToken() {
+    try {
+        const response = await api.post("/openfinance/connect-token");
+        return response.data;
+    } catch (error) {
+        const diagnostico = registrarFalhaApi("POST /openfinance/connect-token", error);
+        throw criarErroApi(
+            diagnostico.detalhe || "Não foi possível iniciar a conexão com o banco.",
+            diagnostico
+        );
+    }
+}
+
+export async function ListarConexoesBancarias() {
+    try {
+        const response = await api.get("/openfinance/items");
+        return response.data?.results ?? [];
+    } catch (error) {
+        const diagnostico = registrarFalhaApi("GET /openfinance/items", error);
+        throw criarErroApi(
+            diagnostico.detalhe || "Não foi possível carregar suas conexões bancárias.",
+            diagnostico
+        );
+    }
+}
+
+export async function SalvarConexaoBancaria(itemId) {
+    try {
+        const response = await api.post("/openfinance/items", { item_id: itemId });
+        return response.data;
+    } catch (error) {
+        const diagnostico = registrarFalhaApi("POST /openfinance/items", error);
+        throw criarErroApi(
+            diagnostico.detalhe || "Não foi possível salvar a conexão bancária.",
+            diagnostico
+        );
+    }
+}
+
+export async function ObterResumoOpenFinance(dias = 30) {
+    try {
+        const response = await api.get("/openfinance/summary", { params: { dias } });
+        return response.data;
+    } catch (error) {
+        // 404 significa "nenhuma conta conectada", não é uma falha real.
+        if (error.response?.status === 404) return null;
+        const diagnostico = registrarFalhaApi("GET /openfinance/summary", error);
+        throw criarErroApi(
+            diagnostico.detalhe || "Não foi possível carregar o resumo bancário.",
+            diagnostico
+        );
+    }
+}
+
+export async function RevogarConexaoBancaria(itemId) {
+    try {
+        const response = await api.delete(`/openfinance/items/${encodeURIComponent(itemId)}`);
+        return response.data;
+    } catch (error) {
+        const diagnostico = registrarFalhaApi(`DELETE /openfinance/items/${itemId}`, error);
+        throw criarErroApi(
+            diagnostico.detalhe || "Não foi possível revogar a conexão bancária.",
+            diagnostico
+        );
+    }
+}
+
 // Para enviar o token em toda requisição
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem("acess_token");

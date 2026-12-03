@@ -151,3 +151,12 @@ class PerfilOnboardingSchema(BaseModel):
 class EstadoOnboardingSchema(BaseModel):
     completed: bool
     profile: Optional[PerfilOnboardingSchema] = None
+
+
+class ConexaoBancariaSchema(BaseModel):
+    """Payload devolvido pelo widget da Pluggy no onSuccess."""
+
+    item_id: str = SchemaField(min_length=1, max_length=100)
+
+    class Config:
+        from_attributes = True

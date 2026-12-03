@@ -91,6 +91,49 @@
     letter-spacing: 0.05em;
 }
 
+/* Cabeçalho do card com o seletor de fonte (banco x lançamentos) */
+.cardCabecalho {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.cardCabecalho .cardTitulo {
+    margin: 0;
+}
+
+.fonteSeletor {
+    display: inline-flex;
+    border: 1px solid rgba(201, 169, 77, 0.35);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.fonteBotao {
+    font-family: var(--font-heading, 'Cinzel', serif);
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--financas-muted);
+    background: transparent;
+    border: none;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.fonteBotao:hover {
+    color: var(--financas-gold);
+}
+
+.fonteBotao.ativo {
+    background: rgba(201, 169, 77, 0.18);
+    color: var(--financas-gold);
+}
+
 .financasCardGrafico,
 .financasCardTipos,
 .financasCardForm {
