@@ -1,16 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  Image,
-  ImageBackground,
-  Pressable,
-  ScrollView,
-  Modal,
-  useWindowDimensions
+  View, Text, Image, ImageBackground,
+  Pressable, ScrollView, Modal,
+  useWindowDimensions, Alert
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { sair as encerrarSessao } from '../../services/api';
 import styles from './stylesSidebar';
 
 export default function Sidebar({
@@ -22,6 +18,7 @@ export default function Sidebar({
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const larguraMenu = Math.min(width * 0.78, 300);
+  const [saindo, setSaindo] = useState(false);
 
   const itens = [
     {
@@ -44,12 +41,26 @@ export default function Sidebar({
     }
   }
 
-  function sair() {
-    fechar();
-    navigation.reset({
-      index: 0,
-      routes: [{ name: 'Login' }]
-    });
+  async function sair() {
+    if (saindo) return;
+
+    try {
+      setSaindo(true);
+
+      await encerrarSessao();
+
+      fechar();
+
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Login' }]
+      });
+
+    } catch (erro) {
+      Alert.alert('Erro', 'Não foi possível encerrar a sessão.');
+    } finally {
+      setSaindo(false);
+    }
   }
 
   return (
@@ -67,11 +78,11 @@ export default function Sidebar({
           { width: larguraMenu }
         ]}>
           <ImageBackground
-  source={require('../../assets/fundo.png')}
-  style={styles.fundoMarmore}
-  imageStyle={styles.imagemFundo}
-  resizeMode="cover"
->
+            source={require('../../assets/fundo.png')}
+            style={styles.fundoMarmore}
+            imageStyle={styles.imagemFundo}
+            resizeMode="cover"
+          >
             <View style={styles.estruturaMenu}>
               <ScrollView
                 style={styles.scroll}
@@ -113,6 +124,7 @@ export default function Sidebar({
                     <Pressable
                       key={item.pagina}
                       onPress={() => navegar(item.pagina)}
+                      disabled={saindo}
                     >
                       {({ hovered, pressed }) => (
                         <View style={[
@@ -137,7 +149,10 @@ export default function Sidebar({
                     </Pressable>
                   ))}
 
-                  <Pressable onPress={sair}>
+                  <Pressable
+                    onPress={sair}
+                    disabled={saindo}
+                  >
                     {({ hovered, pressed }) => (
                       <View style={[
                         styles.item,
@@ -150,7 +165,7 @@ export default function Sidebar({
                         />
 
                         <Text style={styles.textoItem}>
-                          Sair
+                          {saindo ? 'Saindo...' : 'Sair'}
                         </Text>
                       </View>
                     )}

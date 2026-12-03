@@ -1,0 +1,7 @@
+
+.expo/
+.env
+ echo .expo/ echo .env git check-ignore .expo/ .env npx expo-doctor
+
+.expo/
+.env

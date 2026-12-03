@@ -1,17 +1,13 @@
 import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  TextInput,
-  Image,
-  TouchableOpacity,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform, Pressable
+  View, Text, TextInput, Image, TouchableOpacity,
+  ScrollView, KeyboardAvoidingView, Platform,
+  Pressable, ActivityIndicator
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import GreekBackground from '../../layout/GreekBackground';
+import { criarConta } from '../../../services/api';
 import styles from './stylesCreateUser';
 
 export default function CreateUser() {
@@ -24,17 +20,23 @@ export default function CreateUser() {
   const [mensagem, setMensagem] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [mostrarConfirmacao, setMostrarConfirmacao] = useState(false);
+  const [carregando, setCarregando] = useState(false);
+  const [sucesso, setSucesso] = useState(false);
 
-  function cadastrar() {
+  async function cadastrar() {
+    if (carregando || sucesso) return;
+
+    setMensagem('');
+
     if (!nome.trim() || !email.trim() || !senha || !confirmarSenha) {
       setMensagem('Preencha todos os campos.');
       return;
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-  setMensagem('Digite um email válido.');
-  return;
-}
+      setMensagem('Digite um email válido.');
+      return;
+    }
 
     if (senha.length < 8) {
       setMensagem('A senha deve ter pelo menos 8 caracteres.');
@@ -46,7 +48,26 @@ export default function CreateUser() {
       return;
     }
 
-    setMensagem('Dados válidos. Aguardando integração com a API.');
+    try {
+      setCarregando(true);
+
+      await criarConta(nome.trim(), email.trim(), senha);
+
+      setSucesso(true);
+      setMensagem('Conta criada com sucesso!');
+
+      setTimeout(() => {
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'Login' }]
+        });
+      }, 1200);
+
+    } catch (erro) {
+      setMensagem(erro.message);
+    } finally {
+      setCarregando(false);
+    }
   }
 
   return (
@@ -75,6 +96,7 @@ export default function CreateUser() {
                 value={nome}
                 onChangeText={setNome}
                 maxLength={150}
+                editable={!carregando && !sucesso}
               />
 
               <TextInput
@@ -87,6 +109,7 @@ export default function CreateUser() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 maxLength={200}
+                editable={!carregando && !sucesso}
               />
 
               <View style={styles.containerSenha}>
@@ -99,6 +122,7 @@ export default function CreateUser() {
                   secureTextEntry={!mostrarSenha}
                   autoCapitalize="none"
                   autoCorrect={false}
+                  editable={!carregando && !sucesso}
                 />
 
                 <TouchableOpacity
@@ -124,6 +148,7 @@ export default function CreateUser() {
                   secureTextEntry={!mostrarConfirmacao}
                   autoCapitalize="none"
                   autoCorrect={false}
+                  editable={!carregando && !sucesso}
                 />
 
                 <TouchableOpacity
@@ -140,14 +165,20 @@ export default function CreateUser() {
               </View>
             </View>
 
-            {mensagem !== '' && (
-              <Text style={styles.mensagem}>{mensagem}</Text>
+            {!!mensagem && (
+              <Text style={[
+                styles.mensagem,
+                { color: sucesso ? '#79C99E' : '#E47C7C' }
+              ]}>
+                {mensagem}
+              </Text>
             )}
 
             <View style={styles.containerActions}>
               <View style={styles.links}>
                 <TouchableOpacity
-                onPress={() => navigation.navigate('Password')}
+                  disabled={carregando || sucesso}
+                  onPress={() => navigation.navigate('Password')}
                 >
                   <Text style={styles.link}>
                     Esqueceu sua senha?
@@ -155,19 +186,17 @@ export default function CreateUser() {
                 </TouchableOpacity>
 
                 <Pressable
+                  disabled={carregando || sucesso}
                   onPress={() => navigation.navigate('Login')}
                 >
-                    {({ hovered, pressed }) =>(
-                        <Text
-                        style = {[
-                            styles.login,
-                            (hovered || pressed) && styles.loginHover
-                        ]}
-                        >
-                            Login
-                        </Text>
-                    )}
-                  
+                  {({ hovered, pressed }) => (
+                    <Text style={[
+                      styles.login,
+                      (hovered || pressed) && styles.loginHover
+                    ]}>
+                      Login
+                    </Text>
+                  )}
                 </Pressable>
               </View>
 
@@ -175,8 +204,15 @@ export default function CreateUser() {
                 style={styles.botao}
                 activeOpacity={0.8}
                 onPress={cadastrar}
+                disabled={carregando || sucesso}
               >
-                <Text style={styles.textoBotao}>Cadastrar</Text>
+                {carregando ? (
+                  <ActivityIndicator color="#D4B16A" />
+                ) : (
+                  <Text style={styles.textoBotao}>
+                    Cadastrar
+                  </Text>
+                )}
               </TouchableOpacity>
             </View>
           </View>

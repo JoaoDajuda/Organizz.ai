@@ -1,233 +1,460 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  useWindowDimensions
+    View, Text, TextInput, TouchableOpacity,
+    ScrollView, Modal, RefreshControl
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
+import Svg, { Circle } from 'react-native-svg';
 import MainLayout from '../../layout/MainLayout';
-import styles from './stylesPlanner';
+import useCustomAlert from '../../layout/useCustomAlert';
+import {
+    listarValores,
+    criarValor,
+    excluirValor
+} from '../../../services/api';
+import s from './stylesPlanner';
 
-const movimentacoesExemplo = [
-  { id: 1, descricao: 'Salário', data: '12/05/2025', valor: 2500, tipo: 'receita' },
-  { id: 2, descricao: 'Supermercado', data: '10/05/2025', valor: 230, tipo: 'despesa' },
-  { id: 3, descricao: 'Conta de Luz', data: '08/05/2025', valor: 120, tipo: 'despesa' },
-  { id: 4, descricao: 'Freelance', data: '05/05/2025', valor: 700, tipo: 'receita' },
-  { id: 5, descricao: 'Combustível', data: '02/05/2025', valor: 200, tipo: 'despesa' },
-  { id: 6, descricao: 'Internet', data: '01/05/2025', valor: 200, tipo: 'despesa' },
-];
+const cats = {
+    'Moradia': '#C9A94D',
+    'Alimentação': '#E4C87A',
+    'Transporte': '#A8863E',
+    'Saúde': '#5B8C85',
+    'Lazer': '#8C6A3F',
+    'Educação': '#5B7DB1',
+    'Outros': '#475569'
+};
 
-const moeda = (valor) =>
-  valor.toLocaleString('pt-BR', {
+const hoje = () => {
+    const d = new Date();
+
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const moeda = v => Number(v).toLocaleString('pt-BR', {
     style: 'currency',
     currency: 'BRL'
-  });
+});
+
+const input = {
+    backgroundColor: '#49443E',
+    color: '#FFFFFF',
+    padding: 12,
+    borderRadius: 6,
+    marginVertical: 6
+};
+
+const txt = {
+    color: '#E8DFC8',
+    paddingVertical: 5
+};
 
 export default function Planner({ navigation }) {
-  const [movimentacoes] = useState(movimentacoesExemplo);
-  const { width } = useWindowDimensions();
+    const { aviso, confirmar, componente } = useCustomAlert();
 
-  const telaGrande = width >= 850;
-  const telaPequena = width < 380;
+    const [dados, setDados] = useState([]);
+    const [mes, setMes] = useState(hoje().slice(0, 7));
+    const [modal, setModal] = useState(false);
+    const [tipo, setTipo] = useState('Saida');
+    const [categoria, setCategoria] = useState('Moradia');
+    const [valor, setValor] = useState('');
+    const [data, setData] = useState(hoje());
+    const [ocupado, setOcupado] = useState(false);
+    const [erro, setErro] = useState('');
 
-  const receitas = movimentacoes
-    .filter(item => item.tipo === 'receita')
-    .reduce((total, item) => total + item.valor, 0);
+    const carregar = useCallback(async () => {
+        try {
+            setDados(await listarValores());
+            setErro('');
+        } catch (e) {
+            setErro(e.message);
+        }
+    }, []);
 
-  const despesas = movimentacoes
-    .filter(item => item.tipo === 'despesa')
-    .reduce((total, item) => total + item.valor, 0);
+    useFocusEffect(useCallback(() => {
+        carregar();
+        const timer = setInterval(carregar, 5000);
+        return () => clearInterval(timer);
+    }, [carregar]));
 
-  const saldo = receitas - despesas;
-  const maiorValor = Math.max(receitas, despesas, 1);
+    const itens = dados.filter(x =>
+        String(x.data_movimentacao).slice(0, 7) === mes
+    );
 
-  return (
-    <MainLayout
-      navigation={navigation}
-      paginaAtual="Planner"
-      titulo="Οἰκονομία"
-      subtitulo="Planejamento Financeiro"
-    >
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.conteudo}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={[
-          styles.resumo,
-          telaGrande && styles.resumoDesktop
-        ]}>
-          <View style={styles.cardSaldo}>
-            <Ionicons
-              name="wallet-outline"
-              size={26}
-              color="#D4B16A"
-            />
-            <Text style={styles.labelSaldo}>Saldo Total</Text>
-            <Text style={styles.valorSaldo}>{moeda(saldo)}</Text>
-          </View>
+    const receitas = itens
+        .filter(x => x.tipo_valor === 'Entrada')
+        .reduce((a, x) => a + Number(x.valor), 0);
 
-          <View style={[
-            styles.linhaCards,
-            telaPequena && styles.colunaCards,
-            telaGrande && styles.cardsDesktop
-          ]}>
-            <View style={styles.cardResumo}>
-              <Ionicons
-                name="trending-up-outline"
-                size={24}
-                color="#79C99E"
-              />
-              <Text style={styles.labelCard}>Receitas</Text>
-              <Text style={styles.valorReceita}>
-                {moeda(receitas)}
-              </Text>
-            </View>
+    const despesas = itens
+        .filter(x => x.tipo_valor === 'Saida')
+        .reduce((a, x) => a + Number(x.valor), 0);
 
-            <View style={styles.cardResumo}>
-              <Ionicons
-                name="trending-down-outline"
-                size={24}
-                color="#E47C7C"
-              />
-              <Text style={styles.labelCard}>Despesas</Text>
-              <Text style={styles.valorDespesa}>
-                {moeda(despesas)}
-              </Text>
-            </View>
-          </View>
-        </View>
+    const grupos = Object.keys(cats)
+        .map(c => ({
+            c,
+            v: itens
+                .filter(x =>
+                    x.tipo_valor === 'Saida' &&
+                    (cats[x.categoria] ? x.categoria : 'Outros') === c
+                )
+                .reduce((a, x) => a + Number(x.valor), 0)
+        }))
+        .filter(x => x.v > 0)
+        .sort((a, b) => b.v - a.v);
 
-        <View style={[
-          styles.painel,
-          telaGrande && styles.painelDesktop
-        ]}>
-          <View style={styles.colunaPainel}>
-            <Text style={styles.tituloSecao}>
-              Resumo do Mês
-            </Text>
+    const mudarMes = n => {
+        const [a, m] = mes.split('-').map(Number);
+        const d = new Date(a, m - 1 + n, 1);
 
-            <View style={styles.cardGrafico}>
-              <Text style={styles.labelGrafico}>Receitas</Text>
+        setMes(
+            `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+        );
+    };
 
-              <View style={styles.trilha}>
-                <View style={[
-                  styles.barraReceita,
-                  { width: `${receitas / maiorValor * 100}%` }
-                ]} />
-              </View>
+    const salvar = async () => {
+        if (ocupado) return;
 
-              <Text style={styles.valorReceita}>
-                {moeda(receitas)}
-              </Text>
+        const v = Number(valor.replace(',', '.'));
 
-              <Text style={[
-                styles.labelGrafico,
-                styles.espacoGrafico
-              ]}>
-                Despesas
-              </Text>
+        if (
+            !Number.isFinite(v) ||
+            v <= 0 ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(data) ||
+            Number.isNaN(Date.parse(data)) ||
+            new Date(data).toISOString().slice(0, 10) !== data
+        ) {
+            return aviso(
+                'Informe um valor positivo e uma data válida (AAAA-MM-DD).'
+            );
+        }
 
-              <View style={styles.trilha}>
-                <View style={[
-                  styles.barraDespesa,
-                  { width: `${despesas / maiorValor * 100}%` }
-                ]} />
-              </View>
+        setOcupado(true);
 
-              <Text style={styles.valorDespesa}>
-                {moeda(despesas)}
-              </Text>
-            </View>
+        try {
+            await criarValor({
+                tipo_valor: tipo,
+                valor: v,
+                categoria: tipo === 'Saida' ? categoria : null,
+                data
+            });
 
-            <Text style={styles.tituloSecao}>
-              Ações Rápidas
-            </Text>
+            setMes(data.slice(0, 7));
+            setModal(false);
+            await carregar();
+        } catch (e) {
+            aviso(e.message, 'Erro', 'erro');
+        } finally {
+            setOcupado(false);
+        }
+    };
 
-            <View style={[
-              styles.linhaCards,
-              telaPequena && styles.colunaCards
-            ]}>
-              <TouchableOpacity
-                style={styles.botaoAcao}
-                activeOpacity={0.7}
-                onPress={() => {}}
-              >
-                <Ionicons
-                  name="add-circle-outline"
-                  size={21}
-                  color="#D4B16A"
-                />
-                <Text style={styles.textoBotao}>Receita</Text>
-              </TouchableOpacity>
+    const apagar = id => {
+        if (ocupado) return;
 
-              <TouchableOpacity
-                style={styles.botaoAcao}
-                activeOpacity={0.7}
-                onPress={() => {}}
-              >
-                <Ionicons
-                  name="remove-circle-outline"
-                  size={21}
-                  color="#D4B16A"
-                />
-                <Text style={styles.textoBotao}>Despesa</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
+        confirmar('Excluir esta movimentação?', async () => {
+            setOcupado(true);
 
-          <View style={styles.colunaPainel}>
-            <Text style={styles.tituloSecao}>
-              Últimas Movimentações
-            </Text>
+            try {
+                await excluirValor(id);
+                await carregar();
+            } catch (e) {
+                aviso(e.message, 'Erro', 'erro');
+            } finally {
+                setOcupado(false);
+            }
+        });
+    };
 
-            <View style={styles.cardHistorico}>
-              {movimentacoes.map(item => (
-                <View
-                  key={item.id}
-                  style={styles.movimentacao}
-                >
-                  <View style={styles.iconeMovimentacao}>
-                    <Ionicons
-                      name={
-                        item.tipo === 'receita'
-                          ? 'arrow-down-outline'
-                          : 'arrow-up-outline'
-                      }
-                      size={20}
-                      color={
-                        item.tipo === 'receita'
-                          ? '#79C99E'
-                          : '#E47C7C'
-                      }
+    const botao = (label, fn) => (
+        <TouchableOpacity
+            style={s.botaoAcao}
+            onPress={fn}
+            disabled={ocupado}
+        >
+            <Text style={s.textoBotao}>{label}</Text>
+        </TouchableOpacity>
+    );
+
+    let offset = 0;
+    const circ = 2 * Math.PI * 65;
+
+    return (
+        <MainLayout
+            navigation={navigation}
+            paginaAtual="Planner"
+            titulo="Οἰκονομία"
+            subtitulo="Planejamento Financeiro"
+        >
+            <ScrollView
+                contentContainerStyle={s.conteudo}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={false}
+                        onRefresh={carregar}
                     />
-                  </View>
+                }
+            >
+                <View style={s.linhaCards}>
+                    {botao('‹', () => mudarMes(-1))}
 
-                  <View style={styles.detalhesMovimentacao}>
-                    <Text style={styles.descricao}>
-                      {item.descricao}
+                    <Text style={txt}>
+                        {mes.split('-').reverse().join('/')}
                     </Text>
-                    <Text style={styles.data}>
-                      {item.data}
-                    </Text>
-                  </View>
 
-                  <Text style={
-                    item.tipo === 'receita'
-                      ? styles.valorReceita
-                      : styles.valorDespesa
-                  }>
-                    {item.tipo === 'receita' ? '+' : '-'}
-                    {' '}{moeda(item.valor)}
-                  </Text>
+                    {botao('›', () => mudarMes(1))}
                 </View>
-              ))}
-            </View>
-          </View>
-        </View>
-      </ScrollView>
-    </MainLayout>
-  );
+
+                {!!erro && <Text style={s.valorDespesa}>{erro}</Text>}
+
+                <View style={s.resumo}>
+                    <View style={s.cardSaldo}>
+                        <Text style={s.labelSaldo}>Saldo do mês</Text>
+
+                        <Text style={s.valorSaldo}>
+                            {moeda(receitas - despesas)}
+                        </Text>
+                    </View>
+
+                    <View style={s.linhaCards}>
+                        <View style={s.cardResumo}>
+                            <Text style={s.labelCard}>Receitas</Text>
+
+                            <Text style={s.valorReceita}>
+                                {moeda(receitas)}
+                            </Text>
+                        </View>
+
+                        <View style={s.cardResumo}>
+                            <Text style={s.labelCard}>Despesas</Text>
+
+                            <Text style={s.valorDespesa}>
+                                {moeda(despesas)}
+                            </Text>
+                        </View>
+                    </View>
+                </View>
+
+                <Text style={s.tituloSecao}>Gastos por categoria</Text>
+
+                <View style={s.cardGrafico}>
+                    <View style={{
+                        alignSelf: 'center',
+                        width: 180,
+                        height: 180,
+                        justifyContent: 'center',
+                        alignItems: 'center'
+                    }}>
+                        <Svg
+                            width={180}
+                            height={180}
+                            style={{ position: 'absolute' }}
+                        >
+                            <Circle
+                                cx={90}
+                                cy={90}
+                                r={65}
+                                stroke="#263B50"
+                                strokeWidth={25}
+                                fill="none"
+                            />
+
+                            {grupos.map(({ c, v }) => {
+                                const len = v / despesas * circ;
+                                const o = offset;
+                                offset += len;
+
+                                return (
+                                    <Circle
+                                        key={c}
+                                        cx={90}
+                                        cy={90}
+                                        r={65}
+                                        stroke={cats[c]}
+                                        strokeWidth={25}
+                                        fill="none"
+                                        strokeDasharray={[
+                                            len,
+                                            Math.max(0, circ - len)
+                                        ]}
+                                        strokeDashoffset={-o}
+                                        rotation={-90}
+                                        originX={90}
+                                        originY={90}
+                                    />
+                                );
+                            })}
+                        </Svg>
+
+                        <Text style={txt}>Total do mês</Text>
+
+                        <Text style={s.valorDespesa}>
+                            {moeda(despesas)}
+                        </Text>
+                    </View>
+
+                    {grupos.map(({ c, v }) => (
+                        <Text key={c} style={txt}>
+                            <Text style={{ color: cats[c] }}>● </Text>
+                            {c}: {moeda(v)}
+                            {' '}({Math.round(v / despesas * 100)}%)
+                        </Text>
+                    ))}
+
+                    {!grupos.length && (
+                        <Text style={[txt, { textAlign: 'center' }]}>
+                            Nenhuma despesa neste mês.
+                        </Text>
+                    )}
+                </View>
+
+                <Text style={s.tituloSecao}>Ações rápidas</Text>
+
+                <View style={s.linhaCards}>
+                    {['Entrada', 'Saida'].map(t => (
+                        <React.Fragment key={t}>
+                            {botao(
+                                t === 'Entrada' ? '+ Receita' : '+ Despesa',
+                                () => {
+                                    setTipo(t);
+                                    setValor('');
+                                    setCategoria('Moradia');
+                                    setData(hoje());
+                                    setModal(true);
+                                }
+                            )}
+                        </React.Fragment>
+                    ))}
+                </View>
+
+                <Text style={s.tituloSecao}>Movimentações</Text>
+
+                <View style={s.cardHistorico}>
+                    {!itens.length && (
+                        <Text style={txt}>
+                            Nenhuma movimentação neste mês.
+                        </Text>
+                    )}
+
+                    {itens.map(x => (
+                        <View key={x.id} style={s.movimentacao}>
+                            <View style={s.detalhesMovimentacao}>
+                                <Text style={s.descricao}>
+                                    {x.tipo_valor === 'Entrada'
+                                        ? 'Receita'
+                                        : x.categoria || 'Outros'}
+                                </Text>
+
+                                <Text style={s.data}>
+                                    {String(x.data_movimentacao)
+                                        .slice(0, 10)
+                                        .split('-')
+                                        .reverse()
+                                        .join('/')}
+                                </Text>
+                            </View>
+
+                            <Text style={
+                                x.tipo_valor === 'Entrada'
+                                    ? s.valorReceita
+                                    : s.valorDespesa
+                            }>
+                                {moeda(x.valor)}
+                            </Text>
+
+                            <TouchableOpacity
+                                onPress={() => apagar(x.id)}
+                                disabled={ocupado}
+                            >
+                                <Text style={s.valorDespesa}>
+                                    Excluir
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    ))}
+                </View>
+            </ScrollView>
+
+            <Modal
+                visible={modal}
+                transparent
+                animationType="fade"
+                onRequestClose={() => !ocupado && setModal(false)}
+            >
+                <View style={{
+                    flex: 1,
+                    backgroundColor: 'rgba(0,0,0,0.75)',
+                    justifyContent: 'center',
+                    padding: 20
+                }}>
+                    <ScrollView
+                        keyboardShouldPersistTaps="handled"
+                        style={{
+                            flexGrow: 0,
+                            maxHeight: '85%',
+                            backgroundColor: '#102337',
+                            padding: 18,
+                            borderRadius: 8,
+                            borderWidth: 1,
+                            borderColor: '#A8863E'
+                        }}
+                    >
+                        <Text style={s.tituloSecao}>
+                            {tipo === 'Entrada'
+                                ? 'Nova receita'
+                                : 'Nova despesa'}
+                        </Text>
+
+                        <TextInput
+                            style={input}
+                            value={valor}
+                            onChangeText={setValor}
+                            keyboardType="decimal-pad"
+                            placeholder="Valor"
+                            placeholderTextColor="#AAA"
+                            editable={!ocupado}
+                        />
+
+                        <TextInput
+                            style={input}
+                            value={data}
+                            onChangeText={setData}
+                            placeholder="AAAA-MM-DD"
+                            placeholderTextColor="#AAA"
+                            editable={!ocupado}
+                            maxLength={10}
+                        />
+
+                        {tipo === 'Saida' && Object.keys(cats).map(c => (
+                            <TouchableOpacity
+                                key={c}
+                                onPress={() => setCategoria(c)}
+                                disabled={ocupado}
+                            >
+                                <Text style={[
+                                    txt,
+                                    {
+                                        color: categoria === c
+                                            ? '#D4B16A'
+                                            : '#E8DFC8'
+                                    }
+                                ]}>
+                                    {categoria === c ? '●' : '○'} {c}
+                                </Text>
+                            </TouchableOpacity>
+                        ))}
+
+                        <View style={{ gap: 10, marginVertical: 15 }}>
+                            {botao(
+                                ocupado ? 'Salvando...' : 'Salvar',
+                                salvar
+                            )}
+
+                            {botao('Cancelar', () => setModal(false))}
+                        </View>
+                    </ScrollView>
+                </View>
+            </Modal>
+
+            {componente}
+        </MainLayout>
+    );
 }

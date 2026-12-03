@@ -1,476 +1,582 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  Modal,
-  Alert,
-  Platform
+    View, Text, TextInput, TouchableOpacity,
+    ScrollView, Modal, RefreshControl
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
-import { carregarEventos, salvarEventos } from './agendaStorage';
+import { useFocusEffect } from '@react-navigation/native';
 import MainLayout from '../../layout/MainLayout';
-import styles from './stylesAgenda';
+import useCustomAlert from '../../layout/useCustomAlert';
+import {
+    listarAgendas,
+    criarAgenda,
+    atualizarStatusAgenda,
+    excluirAgenda,
+    listarCompromissos,
+    criarCompromisso,
+    atualizarCompromisso,
+    excluirCompromisso
+} from '../../../services/api';
+import { eventosCompromissosComoAgendas } from '../../../utils/compromisso';
+import s from './stylesAgenda';
 
 LocaleConfig.locales['pt-br'] = {
-  monthNames: [
-    'Janeiro', 'Fevereiro', 'Março', 'Abril',
-    'Maio', 'Junho', 'Julho', 'Agosto',
-    'Setembro', 'Outubro', 'Novembro', 'Dezembro'
-  ],
-  monthNamesShort: [
-    'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
-    'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'
-  ],
-  dayNames: [
-    'Domingo', 'Segunda-feira', 'Terça-feira',
-    'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'
-  ],
-  dayNamesShort: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
-  today: 'Hoje'
+    monthNames: [
+        'Janeiro', 'Fevereiro', 'Março', 'Abril',
+        'Maio', 'Junho', 'Julho', 'Agosto',
+        'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+    ],
+    monthNamesShort: [
+        'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+        'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'
+    ],
+    dayNames: [
+        'Domingo', 'Segunda', 'Terça', 'Quarta',
+        'Quinta', 'Sexta', 'Sábado'
+    ],
+    dayNamesShort: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
+    today: 'Hoje'
 };
 
 LocaleConfig.defaultLocale = 'pt-br';
 
-const dataLocal = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const chave = d =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const diaSeguinte = d => {
+    const n = new Date(d + 'T00:00:00');
+    n.setDate(n.getDate() + 1);
+    return chave(n);
 };
 
-const formatarData = data => data.split('-').reverse().join('/');
+const hora = h => /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
 
-const formatarHorario = valor => {
-  const numeros = valor.replace(/\D/g, '').slice(0, 4);
-  if (numeros.length <= 2) return numeros;
-  return `${numeros.slice(0, 2)}:${numeros.slice(2)}`;
+const formatarHora = valor => {
+    const numeros = valor.replace(/\D/g, '').slice(0, 4);
+    return numeros.length <= 2
+        ? numeros
+        : `${numeros.slice(0, 2)}:${numeros.slice(2)}`;
 };
 
-const horarioValido = hora => /^([01]\d|2[0-3]):[0-5]\d$/.test(hora);
+const dur = m =>
+    `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, '0')}min`;
 
-// Converte horários em minutos
-const converterMinutos = hora => {
-  const [h, m] = hora.split(':').map(Number);
-  return h * 60 + m;
-};
-
-const formatarDuracao = minutos => {
-  const horas = Math.floor(minutos / 60);
-  const restante = minutos % 60;
-  return `${horas}h ${String(restante).padStart(2, '0')}min`;
-};
-
-const avisar = (titulo, mensagem) => {
-  if (Platform.OS === 'web') {
-    window.alert(`${titulo}\n${mensagem}`);
-  } else {
-    Alert.alert(titulo, mensagem);
-  }
-};
+const idRotina = x => x.id_compromisso ?? x.id;
 
 export default function Agenda({ navigation }) {
-  const [data, setData] = useState(dataLocal());
-  const [eventos, setEventos] = useState([]);
-  const [carregando, setCarregando] = useState(true);
-  const [salvando, setSalvando] = useState(false);
-  const [modalVisivel, setModalVisivel] = useState(false);
-  const [editando, setEditando] = useState(null);
-  const [titulo, setTitulo] = useState('');
-  const [descricao, setDescricao] = useState('');
-  const [inicio, setInicio] = useState('');
-  const [fim, setFim] = useState('');
+    const { aviso, confirmar, componente } = useCustomAlert();
 
-  useEffect(() => {
-    async function iniciar() {
-      try {
-        setEventos(await carregarEventos());
-      } catch {
-        avisar('Erro', 'Não foi possível carregar os compromissos.');
-      } finally {
-        setCarregando(false);
-      }
-    }
-    iniciar();
-  }, []);
+    const [data, setData] = useState(chave(new Date()));
+    const [mes, setMes] = useState(chave(new Date()).slice(0, 7));
+    const [eventos, setEventos] = useState([]);
+    const [rotinas, setRotinas] = useState([]);
+    const [erro, setErro] = useState('');
+    const [modal, setModal] = useState(false);
+    const [rec, setRec] = useState(false);
+    const [edit, setEdit] = useState(null);
+    const [titulo, setTitulo] = useState('');
+    const [inicio, setInicio] = useState('08:00');
+    const [fim, setFim] = useState('09:00');
+    const [inteiro, setInteiro] = useState(false);
+    const [tipo, setTipo] = useState('5x2');
+    const [dias, setDias] = useState([1, 2, 3, 4, 5]);
+    const [ativo, setAtivo] = useState(true);
+    const [base, setBase] = useState(data);
+    const [ocupado, setOcupado] = useState(false);
 
-  const atualizarEventos = async novos => {
-    try {
-      await salvarEventos(novos);
-      setEventos(novos);
-      return true;
-    } catch {
-      avisar('Erro', 'Não foi possível salvar as alterações.');
-      return false;
-    }
-  };
+    const carregar = useCallback(async () => {
+        try {
+            const [a, b] = await Promise.all([
+                listarAgendas(),
+                listarCompromissos()
+            ]);
 
-  const abrirFormulario = (evento = null) => {
-    setEditando(evento);
-    setTitulo(evento?.titulo || '');
-    setDescricao(evento?.descricao || '');
-    setInicio(evento?.inicio || '');
-    setFim(evento?.fim || '');
-    setModalVisivel(true);
-  };
+            setEventos(a);
+            setRotinas(b.map(x => ({ ...x, id: idRotina(x) })));
+            setErro('');
+        } catch (e) {
+            setErro(e.message);
+        }
+    }, []);
 
-  const salvar = async () => {
-    if (salvando) return;
+    useFocusEffect(useCallback(() => {
+        carregar();
+        const timer = setInterval(carregar, 5000);
+        return () => clearInterval(timer);
+    }, [carregar]));
 
-    if (!titulo.trim() || !inicio.trim() || !fim.trim()) {
-      avisar('Atenção', 'Preencha o título e os horários.');
-      return;
-    }
+    const abrir = (r = false, x = null) => {
+        setRec(r);
+        setEdit(x);
+        setTitulo(x?.titulo || '');
+        setInicio(x?.hora_inicio || '08:00');
+        setFim(x?.hora_fim || '09:00');
+        setInteiro(false);
+        setTipo(x?.tipo || '5x2');
+        setDias(
+            x?.dias_semana
+                ? x.dias_semana.split(',').map(Number)
+                : [1, 2, 3, 4, 5]
+        );
+        setAtivo(x?.ativo ?? true);
+        setBase(x?.data_inicio || data);
+        setModal(true);
+    };
 
-    if (!horarioValido(inicio) || !horarioValido(fim)) {
-      avisar('Horário inválido', 'Informe horários entre 00:00 e 23:59.');
-      return;
-    }
+    const salvar = async () => {
+        if (ocupado) return;
 
-    if (inicio >= fim) {
-      avisar('Horário inválido', 'O horário final deve ser posterior ao inicial.');
-      return;
-    }
+        const precisaHorario = !inteiro || rec;
+        const precisaFim = !(rec && tipo === '24x48');
 
-    const conflito = eventos.some(e =>
-      e.data === data &&
-      e.id !== editando?.id &&
-      inicio < e.fim &&
-      fim > e.inicio
+        if (
+            !titulo.trim() ||
+            (precisaHorario &&
+                (!hora(inicio) || (precisaFim && !hora(fim))))
+        ) {
+            return aviso('Preencha título e horários válidos.');
+        }
+
+        if (
+            rec && (
+                !/^\d{4}-\d{2}-\d{2}$/.test(base) ||
+                Number.isNaN(Date.parse(base)) ||
+                new Date(base).toISOString().slice(0, 10) !== base ||
+                (tipo === 'personalizado' && !dias.length)
+            )
+        ) {
+            return aviso('Informe data inicial e dias válidos.');
+        }
+
+        if (!inteiro && !rec && fim <= inicio) {
+            return aviso('O fim deve ser posterior ao início.');
+        }
+
+        if (rec && tipo !== '24x48' && inicio === fim) {
+            return aviso('Os horários devem ser diferentes.');
+        }
+
+        setOcupado(true);
+
+        try {
+            if (rec) {
+                const p = {
+                    titulo: titulo.trim(),
+                    tipo,
+                    dias_semana: tipo === 'personalizado'
+                        ? dias.slice().sort().join(',')
+                        : null,
+                    data_inicio: base,
+                    hora_inicio: inicio,
+                    hora_fim: tipo === '24x48' ? inicio : fim,
+                    ativo
+                };
+
+                if (edit) {
+                    await atualizarCompromisso(idRotina(edit), p);
+                } else {
+                    await criarCompromisso(p);
+                }
+            } else {
+                await criarAgenda({
+                    titulo: titulo.trim(),
+                    data: inteiro ? data : data + 'T' + inicio + ':00',
+                    data_fim: inteiro
+                        ? diaSeguinte(data)
+                        : data + 'T' + fim + ':00',
+                    dia_inteiro: inteiro
+                });
+            }
+
+            setModal(false);
+            await carregar();
+        } catch (e) {
+            aviso(e.message, 'Erro', 'erro');
+        } finally {
+            setOcupado(false);
+        }
+    };
+
+    const acao = async fn => {
+        if (ocupado) return;
+        setOcupado(true);
+
+        try {
+            await fn();
+            await carregar();
+        } catch (e) {
+            aviso(e.message, 'Erro', 'erro');
+        } finally {
+            setOcupado(false);
+        }
+    };
+
+    const excluir = fn => {
+        if (ocupado) return;
+        confirmar('Excluir este registro?', () => acao(fn));
+    };
+
+    const primeiro = new Date(mes + '-01T00:00:00');
+    const ultimo = new Date(
+        primeiro.getFullYear(),
+        primeiro.getMonth() + 1,
+        1
     );
 
-    if (conflito) {
-      avisar('Conflito de horário', 'Já existe um compromisso nesse período.');
-      return;
-    }
+    const anterior = new Date(primeiro);
+    anterior.setDate(anterior.getDate() - 1);
 
-    const evento = {
-      id: editando?.id || `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-      titulo: titulo.trim(),
-      descricao: descricao.trim(),
-      data,
-      inicio,
-      fim
+    const virt = eventosCompromissosComoAgendas(
+        rotinas, anterior, ultimo
+    );
+
+    const todos = [...eventos, ...virt];
+
+    const intervalo = (e, d) => {
+        const a = new Date(d + 'T00:00:00');
+        const b = new Date(diaSeguinte(d) + 'T00:00:00');
+
+        const ini = new Date(
+            e.data.length === 10
+                ? e.data + 'T00:00:00'
+                : e.data
+        );
+
+        const end = e.data_fim
+            ? new Date(
+                e.data_fim.length === 10
+                    ? e.data_fim + 'T00:00:00'
+                    : e.data_fim
+            )
+            : new Date(+ini + (e.dia_inteiro ? 1440 : 60) * 60000);
+
+        const i = Math.max(+a, +ini);
+        const f = Math.min(+b, +end);
+
+        return f > i
+            ? [
+                Math.round((i - a) / 60000),
+                Math.round((f - a) / 60000)
+            ]
+            : null;
     };
 
-    const novos = editando
-      ? eventos.map(e => e.id === editando.id ? evento : e)
-      : [...eventos, evento];
+    const marc = {};
 
-    setSalvando(true);
+    for (
+        let d = new Date(primeiro);
+        d < ultimo;
+        d.setDate(d.getDate() + 1)
+    ) {
+        const k = chave(d);
 
-    try {
-      if (await atualizarEventos(novos)) {
-        setModalVisivel(false);
-      }
-    } finally {
-      setSalvando(false);
-    }
-  };
-
-  const excluir = evento => {
-    const confirmar = async () => {
-      if (salvando) return;
-      setSalvando(true);
-
-      try {
-        if (await atualizarEventos(eventos.filter(e => e.id !== evento.id))) {
-          setModalVisivel(false);
+        if (todos.some(e => intervalo(e, k))) {
+            marc[k] = {
+                marked: true,
+                dotColor: '#D4B16A'
+            };
         }
-      } finally {
-        setSalvando(false);
-      }
-    };
-
-    if (Platform.OS === 'web') {
-      if (window.confirm('Excluir este compromisso?')) confirmar();
-    } else {
-      Alert.alert(
-        'Excluir compromisso',
-        'Deseja excluir este evento?',
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          { text: 'Excluir', style: 'destructive', onPress: confirmar }
-        ]
-      );
     }
-  };
 
-  const marcacoes = {};
-
-  eventos.forEach(e => {
-    marcacoes[e.data] = {
-      marked: true,
-      dotColor: '#D4B16A'
+    marc[data] = {
+        ...marc[data],
+        selected: true,
+        selectedColor: '#A8863E'
     };
-  });
 
-  marcacoes[data] = {
-    ...marcacoes[data],
-    selected: true,
-    selectedColor: '#A8863E',
-    selectedTextColor: '#FFFFFF',
-    selectedDotColor: '#FFFFFF'
-  };
+    const lista = todos
+        .map(e => ({ e, i: intervalo(e, data) }))
+        .filter(x => x.i)
+        .sort((a, b) => a.i[0] - b.i[0]);
 
-  const eventosDoDia = eventos
-    .filter(e => e.data === data)
-    .sort((a, b) => a.inicio.localeCompare(b.inicio));
+    let total = 0;
+    let ate = 0;
 
-  // Distribuição das 24 horas do dia
-  const minutosOcupados = eventosDoDia.reduce((total, evento) => {
-    return total + converterMinutos(evento.fim) - converterMinutos(evento.inicio);
-  }, 0);
+    for (const { i: [a, b] } of lista) {
+        total += Math.max(0, b - Math.max(a, ate));
+        ate = Math.max(ate, b);
+    }
 
-  const minutosLivres = Math.max(0, 1440 - minutosOcupados);
-  const percentual = Math.min(100, (minutosOcupados / 1440) * 100);
+    const pct = Math.min(100, total / 1440 * 100);
 
-  return (
-    <MainLayout
-      navigation={navigation}
-      paginaAtual="Agenda"
-      titulo="Ἡμέρα"
-      subtitulo="A ordem do dia"
-    >
-      <ScrollView
-        contentContainerStyle={styles.conteudo}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.painel}>
-          <View style={styles.cabecalhoSecao}>
-            <Ionicons name="calendar-outline" size={22} color="#D4B16A" />
-            <Text style={styles.tituloSecao}>Calendário</Text>
-          </View>
+    const botao = (label, fn) => (
+        <TouchableOpacity
+            style={s.botaoNovo}
+            onPress={fn}
+            disabled={ocupado}
+        >
+            <Text style={s.textoBotao}>{label}</Text>
+        </TouchableOpacity>
+    );
 
-          <Calendar
-            current={data}
-            key={data.slice(0, 7)}
-            onDayPress={dia => setData(dia.dateString)}
-            markedDates={marcacoes}
-            enableSwipeMonths
-            firstDay={0}
-            theme={{
-              calendarBackground: '#102337',
-              monthTextColor: '#D4B16A',
-              dayTextColor: '#F5F0E6',
-              textDisabledColor: '#526174',
-              todayTextColor: '#E7BE72',
-              arrowColor: '#D4B16A',
-              textSectionTitleColor: '#D4B16A',
-              selectedDayBackgroundColor: '#A8863E',
-              selectedDayTextColor: '#FFFFFF',
-              textDayFontSize: 14,
-              textMonthFontSize: 17,
-              textDayHeaderFontSize: 12,
-              textMonthFontWeight: 'bold'
-            }}
-            style={styles.calendario}
-          />
-        </View>
+    const campo = (v, set, p, max) => (
+        <TextInput
+            style={s.input}
+            value={v}
+            onChangeText={set}
+            placeholder={p}
+            placeholderTextColor="#AAA"
+            maxLength={max}
+            editable={!ocupado}
+        />
+    );
 
-        <View style={styles.painel}>
-          <View style={styles.linha}>
-            <View>
-              <Text style={styles.tituloSecao}>Compromissos</Text>
-              <Text style={styles.dataSelecionada}>
-                {formatarData(data)}
-              </Text>
-            </View>
+    const label = (t, fn) => (
+        <TouchableOpacity onPress={fn} disabled={ocupado}>
+            <Text style={s.cancelar}>{t}</Text>
+        </TouchableOpacity>
+    );
 
-            <TouchableOpacity
-              style={styles.botaoNovo}
-              onPress={() => abrirFormulario()}
-              disabled={carregando || salvando}
+    return (
+        <MainLayout
+            navigation={navigation}
+            paginaAtual="Agenda"
+            titulo="Ἡμέρα"
+            subtitulo="A ordem do dia"
+        >
+            <ScrollView
+                contentContainerStyle={s.conteudo}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={false}
+                        onRefresh={carregar}
+                    />
+                }
             >
-              <Ionicons name="add" size={20} color="#061827" />
-              <Text style={styles.textoBotao}>Novo</Text>
-            </TouchableOpacity>
-          </View>
+                {!!erro && <Text style={s.descricao}>{erro}</Text>}
 
-          {carregando ? (
-            <Text style={styles.textoVazio}>Carregando agenda...</Text>
-          ) : eventosDoDia.length === 0 ? (
-            <View style={styles.estadoVazio}>
-              <Ionicons
-                name="calendar-clear-outline"
-                size={36}
-                color="#A8863E"
-              />
-              <Text style={styles.textoVazio}>
-                Nenhum compromisso neste dia.
-              </Text>
-            </View>
-          ) : eventosDoDia.map(evento => (
-            <TouchableOpacity
-              key={evento.id}
-              style={styles.cardEvento}
-              onPress={() => abrirFormulario(evento)}
-            >
-              <View style={styles.linhaEvento}>
-                <Text style={styles.horario}>
-                  {evento.inicio} - {evento.fim}
-                </Text>
-                <Ionicons
-                  name="create-outline"
-                  size={20}
-                  color="#D4B16A"
-                />
-              </View>
+                <View style={s.painel}>
+                    <Text style={s.tituloSecao}>Calendário</Text>
 
-              <Text style={styles.nomeEvento}>{evento.titulo}</Text>
+                    <Calendar
+                        current={data}
+                        onMonthChange={d =>
+                            setMes(d.dateString.slice(0, 7))
+                        }
+                        onDayPress={d => {
+                            setData(d.dateString);
+                            setMes(d.dateString.slice(0, 7));
+                        }}
+                        markedDates={marc}
+                        enableSwipeMonths
+                        theme={{
+                            calendarBackground: '#102337',
+                            monthTextColor: '#D4B16A',
+                            dayTextColor: '#F5F0E6',
+                            textDisabledColor: '#526174',
+                            todayTextColor: '#E7BE72',
+                            arrowColor: '#D4B16A',
+                            textSectionTitleColor: '#D4B16A'
+                        }}
+                    />
+                </View>
 
-              {!!evento.descricao && (
-                <Text style={styles.descricao}>{evento.descricao}</Text>
-              )}
-            </TouchableOpacity>
-          ))}
-        </View>
+                <View style={s.painel}>
+                    <View style={s.linha}>
+                        <Text style={s.tituloSecao}>
+                            {data.split('-').reverse().join('/')}
+                        </Text>
+                        {botao('+ Evento', () => abrir())}
+                    </View>
 
-        <View style={styles.painel}>
-          <View style={styles.cabecalhoSecao}>
-            <Ionicons name="time-outline" size={22} color="#D4B16A" />
-            <Text style={styles.tituloSecao}>Distribuição do dia</Text>
-          </View>
+                    {!lista.length && (
+                        <Text style={s.textoVazio}>
+                            Nenhum evento neste dia.
+                        </Text>
+                    )}
 
-          <Text style={styles.percentual}>
-            {carregando ? '—' : `${percentual.toFixed(0)}%`}
-          </Text>
+                    {lista.map(({ e, i }) => (
+                        <View key={e.id_agenda} style={s.cardEvento}>
+                            <Text style={s.horario}>
+                                {e.dia_inteiro
+                                    ? 'Dia inteiro'
+                                    : `${dur(i[0])} – ${dur(i[1])}`}
+                            </Text>
 
-          <Text style={styles.textoDistribuicao}>
-            Tempo comprometido
-          </Text>
+                            <Text style={s.nomeEvento}>{e.titulo}</Text>
 
-          <View style={styles.barraFundo}>
-            <View style={[
-              styles.barraPreenchida,
-              { width: `${percentual}%` }
-            ]} />
-          </View>
+                            <Text style={s.descricao}>
+                                {e.virtual ? 'Recorrente' : e.status}
+                            </Text>
 
-          <View style={styles.resumo}>
-            <View style={styles.resumoItem}>
-              <View style={styles.indicadorOcupado} />
-              <View style={styles.resumoTexto}>
-                <Text style={styles.textoResumo}>Comprometido</Text>
-                <Text style={styles.valorResumo}>
-                  {carregando ? '—' : formatarDuracao(minutosOcupados)}
-                </Text>
-              </View>
-            </View>
+                            {!e.virtual && (
+                                <View style={s.linha}>
+                                    {botao(
+                                        e.status === 'concluida'
+                                            ? 'Reabrir'
+                                            : 'Concluir',
+                                        () => acao(() =>
+                                            atualizarStatusAgenda(
+                                                e.id_agenda,
+                                                e.status === 'concluida'
+                                                    ? 'pendente'
+                                                    : 'concluida'
+                                            )
+                                        )
+                                    )}
 
-            <View style={styles.resumoItem}>
-              <View style={styles.indicadorLivre} />
-              <View style={styles.resumoTexto}>
-                <Text style={styles.textoResumo}>Não agendado</Text>
-                <Text style={styles.valorResumo}>
-                  {carregando ? '—' : formatarDuracao(minutosLivres)}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-      </ScrollView>
+                                    {label('Excluir', () =>
+                                        excluir(() =>
+                                            excluirAgenda(e.id_agenda)
+                                        )
+                                    )}
+                                </View>
+                            )}
+                        </View>
+                    ))}
+                </View>
 
-      <Modal
-        visible={modalVisivel}
-        transparent
-        animationType="fade"
-        onRequestClose={() => !salvando && setModalVisivel(false)}
-      >
-        <View style={styles.modalFundo}>
-          <View style={styles.modalConteudo}>
-            <ScrollView keyboardShouldPersistTaps="handled">
-              <View style={styles.linha}>
-                <Text style={styles.tituloSecao}>
-                  {editando ? 'Editar compromisso' : 'Novo compromisso'}
-                </Text>
+                <View style={s.painel}>
+                    <View style={s.linha}>
+                        <Text style={s.tituloSecao}>
+                            Compromissos recorrentes
+                        </Text>
+                        {botao('+ Novo', () => abrir(true))}
+                    </View>
 
-                <TouchableOpacity
-                  onPress={() => setModalVisivel(false)}
-                  disabled={salvando}
-                >
-                  <Ionicons name="close" size={25} color="#D4B16A" />
-                </TouchableOpacity>
-              </View>
+                    {!rotinas.length && (
+                        <Text style={s.textoVazio}>
+                            Nenhum compromisso recorrente.
+                        </Text>
+                    )}
 
-              <Text style={styles.label}>{formatarData(data)}</Text>
+                    {rotinas.map(x => (
+                        <View key={idRotina(x)} style={s.cardEvento}>
+                            <Text style={s.nomeEvento}>{x.titulo}</Text>
 
-              <TextInput
-                style={styles.input}
-                placeholder="Título"
-                placeholderTextColor="#A9ADB5"
-                value={titulo}
-                onChangeText={setTitulo}
-                editable={!salvando}
-              />
+                            <Text style={s.descricao}>
+                                {x.tipo} · {x.hora_inicio} – {x.hora_fim}
+                                {' · '}{x.ativo ? 'Ativo' : 'Inativo'}
+                            </Text>
 
-              <TextInput
-                style={[styles.input, styles.inputDescricao]}
-                placeholder="Descrição"
-                placeholderTextColor="#A9ADB5"
-                value={descricao}
-                onChangeText={setDescricao}
-                editable={!salvando}
-                multiline
-              />
+                            <View style={s.linha}>
+                                {botao('Editar', () => abrir(true, x))}
+                                {label('Excluir', () =>
+                                    excluir(() =>
+                                        excluirCompromisso(idRotina(x))
+                                    )
+                                )}
+                            </View>
+                        </View>
+                    ))}
+                </View>
 
-              <View style={styles.linha}>
-                <TextInput
-                  style={[styles.input, styles.inputHora]}
-                  placeholder="Início 00:00"
-                  placeholderTextColor="#A9ADB5"
-                  value={inicio}
-                  onChangeText={valor => setInicio(formatarHorario(valor))}
-                  maxLength={5}
-                  keyboardType="number-pad"
-                  editable={!salvando}
-                />
+                <View style={s.painel}>
+                    <Text style={s.tituloSecao}>Distribuição do dia</Text>
+                    <Text style={s.percentual}>{Math.round(pct)}%</Text>
 
-                <TextInput
-                  style={[styles.input, styles.inputHora]}
-                  placeholder="Fim 00:00"
-                  placeholderTextColor="#A9ADB5"
-                  value={fim}
-                  onChangeText={valor => setFim(formatarHorario(valor))}
-                  maxLength={5}
-                  keyboardType="number-pad"
-                  editable={!salvando}
-                />
-              </View>
+                    <View style={s.barraFundo}>
+                        <View style={[
+                            s.barraPreenchida,
+                            { width: `${pct}%` }
+                        ]} />
+                    </View>
 
-              <TouchableOpacity
-                style={styles.botao}
-                onPress={salvar}
-                disabled={salvando}
-              >
-                <Text style={styles.textoBotao}>
-                  {salvando ? 'Salvando...' : 'Salvar compromisso'}
-                </Text>
-              </TouchableOpacity>
+                    <Text style={s.valorResumo}>
+                        Comprometido: {dur(total)}
+                    </Text>
 
-              {editando && (
-                <TouchableOpacity
-                  style={styles.botaoExcluir}
-                  onPress={() => excluir(editando)}
-                  disabled={salvando}
-                >
-                  <Text style={styles.textoExcluir}>
-                    Excluir compromisso
-                  </Text>
-                </TouchableOpacity>
-              )}
-
-              <TouchableOpacity
-                onPress={() => setModalVisivel(false)}
-                disabled={salvando}
-              >
-                <Text style={styles.cancelar}>Cancelar</Text>
-              </TouchableOpacity>
+                    <Text style={s.valorResumo}>
+                        Livre: {dur(Math.max(0, 1440 - total))}
+                    </Text>
+                </View>
             </ScrollView>
-          </View>
-        </View>
-      </Modal>
-    </MainLayout>
-  );
+
+            <Modal
+                visible={modal}
+                transparent
+                animationType="fade"
+                onRequestClose={() => !ocupado && setModal(false)}
+            >
+                <View style={s.modalFundo}>
+                    <View style={s.modalConteudo}>
+                        <ScrollView keyboardShouldPersistTaps="handled">
+                            <Text style={s.tituloSecao}>
+                                {rec
+                                    ? 'Compromisso recorrente'
+                                    : 'Novo evento'}
+                            </Text>
+
+                            {campo(titulo, setTitulo, 'Título', rec ? 120 : 200)}
+
+                            {rec ? (
+                                <>
+                                    {campo(base, setBase, 'AAAA-MM-DD', 10)}
+
+                                    {[
+                                        '5x2', '6x1', 'alternado',
+                                        '24x48', 'personalizado'
+                                    ].map(t => (
+                                        <React.Fragment key={t}>
+                                            {label(
+                                                `${tipo === t ? '●' : '○'} ${t}`,
+                                                () => setTipo(t)
+                                            )}
+                                        </React.Fragment>
+                                    ))}
+
+                                    {tipo === 'personalizado' &&
+                                        ['Dom', 'Seg', 'Ter', 'Qua',
+                                            'Qui', 'Sex', 'Sáb'].map((d, i) => (
+                                            <React.Fragment key={d}>
+                                                {label(
+                                                    `${dias.includes(i) ? '●' : '○'} ${d}`,
+                                                    () => setDias(a =>
+                                                        a.includes(i)
+                                                            ? a.filter(x => x !== i)
+                                                            : [...a, i]
+                                                    )
+                                                )}
+                                            </React.Fragment>
+                                        ))
+                                    }
+
+                                    {label(
+                                        ativo ? '● Ativo' : '○ Inativo',
+                                        () => setAtivo(!ativo)
+                                    )}
+                                </>
+                            ) : (
+                                label(
+                                    inteiro ? '● Dia inteiro' : '○ Dia inteiro',
+                                    () => setInteiro(!inteiro)
+                                )
+                            )}
+
+                            {(!inteiro || rec) && (
+                                <>
+                                    {campo(
+                                        inicio,
+                                        v => setInicio(formatarHora(v)),
+                                        'Início HH:MM',
+                                        5
+                                    )}
+
+                                    {!(rec && tipo === '24x48') &&
+                                        campo(
+                                            fim,
+                                            v => setFim(formatarHora(v)),
+                                            'Fim HH:MM',
+                                            5
+                                        )
+                                    }
+                                </>
+                            )}
+
+                            {botao(
+                                ocupado ? 'Salvando...' : 'Salvar',
+                                salvar
+                            )}
+
+                            {label('Cancelar', () =>
+                                !ocupado && setModal(false)
+                            )}
+                        </ScrollView>
+                    </View>
+                </View>
+            </Modal>
+
+            {componente}
+        </MainLayout>
+    );
 }
