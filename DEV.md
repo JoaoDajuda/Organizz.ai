@@ -30,7 +30,7 @@ No Windows, abra o PowerShell na raiz do repositório e execute:
 .\dev.ps1
 ```
 
-O `dev.ps1` instala as dependências necessárias, aplica as migrations, inicia o Ollama e garante que o modelo `llama3.2` esteja instalado; em seguida, inicia backend, bot e frontend. Se uma instância do Ollama já estiver ativa, ela é reutilizada e não é encerrada pelo script. Para verificar os pré-requisitos e a conexão ao banco sem iniciar os serviços:
+O `dev.ps1` instala as dependências necessárias, aplica as migrations, inicia o Ollama e garante que o modelo `llama3.2` esteja instalado; em seguida, inicia backend, bot e frontend. No Windows, o SQLAlchemy é instalado sem extensões Cython compiladas para evitar bloqueios do Smart App Control. Se uma instância do Ollama já estiver ativa, ela é reutilizada e não é encerrada pelo script. Para verificar os pré-requisitos e a conexão ao banco sem iniciar os serviços:
 
 ```powershell
 .\dev.ps1 -Check

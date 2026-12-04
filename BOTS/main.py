@@ -162,7 +162,7 @@ _ACTION_TOOLS = [
         "type": "function",
         "function": {
             "name": "criar_compromisso",
-            "description": "Agenda um evento com título e data/hora; se faltar dia, mês, ano ou horário, pergunte antes de criar.",
+            "description": "Agenda um evento com título, data, horário de início e horário de término; pergunte pelos dados que faltarem antes de criar.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -170,6 +170,10 @@ _ACTION_TOOLS = [
                     "data": {
                         "type": "string",
                         "description": "Data e hora locais no formato AAAA-MM-DDTHH:MM",
+                    },
+                    "hora_fim": {
+                        "type": "string",
+                        "description": "Horário de término local no formato HH:MM",
                     },
                 },
                 "required": ["titulo"],
@@ -583,16 +587,25 @@ def _extrair_data_evento(texto: str):
     if iso_match:
         year, month, day = map(int, iso_match.groups())
     else:
-        for month_name, month_number in _MESES.items():
-            match = re.search(
-                rf"\b(\d{{1,2}})\s+de\s+{month_name}(?:\s+de\s+(\d{{4}}))?\b",
-                normalized,
-            )
-            if match:
-                day = int(match.group(1))
-                month = month_number
-                year = int(match.group(2)) if match.group(2) else None
-                break
+        current_month_match = re.search(
+            r"\bdia\s+(\d{1,2})\s+(?:deste|desse|do)\s+mes(?:\s+atual)?\b",
+            normalized,
+        )
+        if current_month_match:
+            day = int(current_month_match.group(1))
+            month = today.month
+            year = today.year
+        else:
+            for month_name, month_number in _MESES.items():
+                match = re.search(
+                    rf"\b(\d{{1,2}})\s+de\s+{month_name}(?:\s+de\s+(\d{{4}}))?\b",
+                    normalized,
+                )
+                if match:
+                    day = int(match.group(1))
+                    month = month_number
+                    year = int(match.group(2)) if match.group(2) else None
+                    break
 
         if day is None:
             numeric_match = re.search(
@@ -661,12 +674,33 @@ def _extrair_hora_evento(texto: str) -> Optional[str]:
     return f"{hour:02d}:{minute:02d}"
 
 
+def _extrair_horarios_evento(texto: str) -> tuple[Optional[str], Optional[str]]:
+    normalized = _normalizar_texto(texto)
+    pattern = (
+        r"\b(?:as|a)\s*\d{1,2}(?::\d{2}|h\s*\d{0,2})?"
+        r"(?:\s*da\s+(?:manha|tarde|noite))?\b"
+        r"|\b\d{1,2}:\d{2}\b|\b\d{1,2}h\d{0,2}\b"
+        r"|\bmeio dia\b|\bmeia noite\b"
+    )
+    horarios = []
+    for match in re.finditer(pattern, normalized):
+        horario = _extrair_hora_evento(match.group(0))
+        if horario:
+            horarios.append(horario)
+        if len(horarios) == 2:
+            break
+    return (
+        horarios[0] if horarios else None,
+        horarios[1] if len(horarios) > 1 else None,
+    )
+
+
 def _eh_pedido_criar_evento(texto: str) -> bool:
     normalized = _normalizar_texto(texto)
     explicit = re.search(
         r"\b(?:agende|agendar|agendamento|marque|marcar|marca)\b|"
         r"\b(?:crie|criar|adicione|adicionar|coloque)\b.{0,40}"
-        r"\b(?:agendamento|agenda|evento|compromisso)\b",
+        r"\b(?:agendamento|agenda|evento|compromisso|tarefa)\b",
         normalized,
     )
     implicit = re.search(
@@ -704,13 +738,14 @@ def _extrair_titulo_evento(texto: str) -> Optional[str]:
     )
     title = re.sub(
         r"\b(?:niza|por favor|agende|agendar|agendamento|agenda|crie|criar|"
-        r"adicione|adicionar|coloque|marque|marcar|marca|evento|compromisso|tenho|"
+        r"adicione|adicionar|coloque|marque|marcar|marca|evento|compromisso|tarefa|"
+        r"até|ate|das|tenho|"
         r"um|uma|para|no|na|dia|data|de|do|da|em|às|as|o|a)\b",
         " ",
         title,
         flags=re.IGNORECASE,
     )
-    title = re.sub(r"\s+", " ", title).strip(" .,!?:;-")
+    title = re.sub(r"\s+", " ", title).strip(" .,!?:;-'\"")
     return title[:200] or None
 
 
@@ -726,11 +761,12 @@ def _interpretar_pedido_criar_evento(messages: list[MessageItem]):
     ]
     context = "\n".join(related_texts or [user_texts[-1]])
     event_date, needs_year, invalid_date = _extrair_data_evento(context)
-    event_time = _extrair_hora_evento(context)
+    event_time, event_end_time = _extrair_horarios_evento(context)
     args = {
         "titulo": title,
         "data": event_date.isoformat() if event_date else None,
         "hora": event_time,
+        "hora_fim": event_end_time,
         "needs_year": needs_year,
         "invalid_date": invalid_date,
     }
@@ -753,13 +789,24 @@ def _pergunta_dado_evento(args: dict) -> str:
     if event_date < _hoje_local():
         return "Essa data já passou. Qual data futura devo usar?"
     if not args.get("hora"):
-        return f"Anotei {args['titulo']} para {args['data']}. Qual é o horário? (ex.: 15:30)"
+        return (
+            f"Anotei {args['titulo']} para {args['data']}. "
+            "Qual é o horário de início? (ex.: 12:00)"
+        )
     try:
         event_start = datetime.fromisoformat(f"{args['data']}T{args['hora']}")
     except ValueError:
         return "Informe uma data e horário válidos, por exemplo 24/11/2026 às 15:30."
     if event_start <= datetime.now():
         return "Essa data e horário já passaram. Qual data e horário futuros devo usar?"
+    if not args.get("hora_fim"):
+        return "Qual é o horário de término? (ex.: 13:30)"
+    try:
+        event_end = datetime.fromisoformat(f"{args['data']}T{args['hora_fim']}")
+    except ValueError:
+        return "Informe horários válidos no formato HH:MM."
+    if event_end <= event_start:
+        return "O horário de término deve ser depois do início. Qual é o horário final?"
     return ""
 
 
@@ -844,6 +891,7 @@ async def _preparar_criacao_evento(args: dict, token: str, context_text: str = "
 
     data = args.get("data")
     hora = args.get("hora")
+    hora_fim = args.get("hora_fim")
     needs_year = bool(args.get("needs_year"))
     invalid_date = bool(args.get("invalid_date"))
     if data is not None and not isinstance(data, str):
@@ -851,6 +899,8 @@ async def _preparar_criacao_evento(args: dict, token: str, context_text: str = "
         invalid_date = True
     if hora is not None and not isinstance(hora, str):
         hora = None
+    if hora_fim is not None and not isinstance(hora_fim, str):
+        hora_fim = None
     if isinstance(data, str) and data:
         try:
             if "T" in data:
@@ -870,11 +920,16 @@ async def _preparar_criacao_evento(args: dict, token: str, context_text: str = "
         hora = _extrair_hora_evento(context_text)
     if hora and not re.fullmatch(r"\d{2}:\d{2}", hora):
         hora = _extrair_hora_evento(hora)
+    if not hora_fim and context_text:
+        _, hora_fim = _extrair_horarios_evento(context_text)
+    if hora_fim and not re.fullmatch(r"\d{2}:\d{2}", hora_fim):
+        hora_fim = _extrair_hora_evento(hora_fim)
 
     event_args = {
         "titulo": titulo,
         "data": data,
         "hora": hora,
+        "hora_fim": hora_fim,
         "needs_year": needs_year,
         "invalid_date": invalid_date,
     }
@@ -885,12 +940,14 @@ async def _preparar_criacao_evento(args: dict, token: str, context_text: str = "
     body = {
         "titulo": titulo,
         "data": f"{data}T{hora}",
-        "data_fim": None,
+        "data_fim": f"{data}T{hora_fim}",
         "dia_inteiro": False,
     }
     await request_backend("POST", "/agendas", token, body)
     event_date = date.fromisoformat(data).strftime("%d/%m/%Y")
-    return None, f"Evento “{titulo}” agendado para {event_date} às {hora}."
+    return None, (
+        f"Evento “{titulo}” agendado para {event_date}, das {hora} às {hora_fim}."
+    )
 
 
 async def _preparar_acao(tool_call: dict, token: str, context_text: str = ""):
@@ -1129,9 +1186,19 @@ async def _continuar_rascunho_evento(pending: dict, texto: str, token: str):
         args["needs_year"] = needs_year
         args["invalid_date"] = invalid_date
 
-    parsed_time = _extrair_hora_evento(texto)
-    if parsed_time:
-        args["hora"] = parsed_time
+    parsed_start_time, parsed_end_time = _extrair_horarios_evento(texto)
+    if args.get("hora"):
+        end_time = parsed_end_time or parsed_start_time
+        if end_time is None:
+            bare_hour = re.fullmatch(r"\s*(\d{1,2})\s*", texto)
+            if bare_hour and int(bare_hour.group(1)) <= 23:
+                end_time = f"{int(bare_hour.group(1)):02d}:00"
+        if end_time:
+            args["hora_fim"] = end_time
+    elif parsed_start_time:
+        args["hora"] = parsed_start_time
+        if parsed_end_time:
+            args["hora_fim"] = parsed_end_time
 
     return await _preparar_criacao_evento(args, token, context_text=texto)
 
@@ -1344,8 +1411,9 @@ SYSTEM_PROMPT = SystemMessage(
         "escola e cursos são Educação. Para um gasto sem categoria reconhecível, use Outros.\n"
         "Se faltar um campo obrigatório, preserve os campos já informados e pergunte "
         "somente o que falta; use a resposta curta seguinte para completar o pedido.\n"
-        "Para criar eventos, use criar_compromisso e obtenha título, data e horário antes "
-        "de chamar a ferramenta. Se a data vier sem ano e ainda estiver por vir neste ano, "
+        "Para criar eventos, use criar_compromisso e obtenha título, data, horário de início "
+        "e horário de término antes de chamar a ferramenta. Se a data vier sem ano e ainda "
+        "estiver por vir neste ano, "
         "use o ano atual; se já passou, pergunte o ano. Nunca invente o horário. Não use "
         "a criação de eventos para localizar compromissos já existentes.\n"
         "Use apenas as ferramentas disponíveis para executar ações. Nunca invente "
