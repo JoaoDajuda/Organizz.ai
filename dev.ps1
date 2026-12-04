@@ -143,9 +143,21 @@ if (-not (Test-Path $venvPython) -or $installedRequirementsHash -ne $requirement
     if ($LASTEXITCODE -ne 0) {
         throw 'Could not upgrade pip. Check your internet connection and Python installation.'
     }
-    & $venvPython -m pip install -r $backendRequirements -r $botRequirements
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Could not install Python dependencies. Check the pip output above.'
+    $previousSqlAlchemyCext = $env:DISABLE_SQLALCHEMY_CEXT
+    $env:DISABLE_SQLALCHEMY_CEXT = '1'
+    try {
+        & $venvPython -m pip install --no-binary=SQLAlchemy -r $backendRequirements -r $botRequirements
+        if ($LASTEXITCODE -ne 0) {
+            throw 'Could not install Python dependencies. Check the pip output above.'
+        }
+    }
+    finally {
+        if ($null -eq $previousSqlAlchemyCext) {
+            Remove-Item Env:\DISABLE_SQLALCHEMY_CEXT -ErrorAction SilentlyContinue
+        }
+        else {
+            $env:DISABLE_SQLALCHEMY_CEXT = $previousSqlAlchemyCext
+        }
     }
     Set-Content -Path $installedRequirementsHashFile -Value $requirementsHash -NoNewline
 }
@@ -179,8 +191,16 @@ Write-Host 'Checking the MySQL connection...'
 $databaseCheckLog = Join-Path $Logs 'database-check.log'
 Push-Location $Backend
 try {
-    $databaseOutput = & $venvPython -c 'from database import engine; connection = engine.connect(); connection.close()' 2>&1
-    if ($LASTEXITCODE -ne 0) {
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $databaseOutput = & $venvPython -c 'from database import engine; connection = engine.connect(); connection.close()' 2>&1
+        $databaseExitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
+    if ($databaseExitCode -ne 0) {
         $databaseOutput | Set-Content $databaseCheckLog
         throw "Could not connect to MySQL using BACKEND\.env. Check that the Windows MySQL service is running, the database exists, and the credentials are correct. Details: .dev-logs\database-check.log"
     }

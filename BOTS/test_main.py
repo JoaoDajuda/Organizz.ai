@@ -74,6 +74,80 @@ class ConversationActionTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("horário", prompt)
         backend.assert_not_awaited()
 
+    async def test_task_on_december_12_uses_current_year_and_understands_month_followup(self):
+        class NoModelCall:
+            async def astream(self, _messages):
+                raise AssertionError("A solicitação explícita não deve depender do modelo.")
+                yield
+
+        payload = main.ChatRequest(input=[
+            main.MessageItem(
+                id="turn-1",
+                sender="user",
+                content='Adicione uma tarefa "casamento" para o dia 12/12',
+            ),
+        ])
+        backend = AsyncMock()
+        with (
+            patch.object(main, "_hoje_local", return_value=main.date(2026, 12, 4)),
+            patch.object(main, "llm_with_tools", NoModelCall()),
+            patch.object(main, "request_backend", backend),
+        ):
+            pending, prompt = await main._processar_turno(
+                payload, {}, "token", None
+            )
+            self.assertEqual(pending["args"]["titulo"], "casamento")
+            self.assertEqual(pending["args"]["data"], "2026-12-12")
+            self.assertIn("horário", prompt)
+
+            followup = main.ChatRequest(input=[
+                *payload.input,
+                main.MessageItem(
+                    id="turn-2",
+                    sender="user",
+                    content="dia 12 desse mês",
+                ),
+            ])
+            updated, followup_prompt = await main._processar_turno(
+                followup, {}, "token", pending
+            )
+
+        self.assertEqual(updated["args"]["data"], "2026-12-12")
+        self.assertIn("horário", followup_prompt)
+        self.assertNotIn("já passou", followup_prompt)
+        backend.assert_not_awaited()
+
+    async def test_event_request_with_start_and_end_creates_full_time_range(self):
+        payload = main.ChatRequest(input=[
+            main.MessageItem(
+                id="turn-1",
+                sender="user",
+                content="Agende casamento para 10/12/2026 às 12:00 até às 15:30",
+            ),
+        ])
+        backend = AsyncMock(return_value={"id_agenda": 18})
+        with (
+            patch.object(main, "_hoje_local", return_value=main.date(2026, 12, 4)),
+            patch.object(main, "request_backend", backend),
+        ):
+            pending, reply = await main._processar_turno(
+                payload, {}, "token", None
+            )
+
+        self.assertIsNone(pending)
+        self.assertIn("das 12:00 às 15:30", reply)
+        backend.assert_awaited_once_with(
+            "POST",
+            "/agendas",
+            "token",
+            {
+                "titulo": "casamento",
+                "data": "2026-12-10T12:00",
+                "data_fim": "2026-12-10T15:30",
+                "dia_inteiro": False,
+            },
+        )
+
     async def test_event_request_asks_for_missing_time_then_creates_event(self):
         class NoModelCall:
             async def astream(self, _messages):
@@ -112,8 +186,19 @@ class ConversationActionTests(unittest.IsolatedAsyncioTestCase):
                 *payload.input,
                 main.MessageItem(id="turn-3", sender="user", content="15:30"),
             ])
-            cleared, reply = await main._processar_turno(
+            end_pending, end_prompt = await main._processar_turno(
                 followup, {}, "token", pending
+            )
+            self.assertEqual(end_pending["args"]["hora"], "15:30")
+            self.assertIn("término", end_prompt)
+            backend.assert_not_awaited()
+
+            end_followup = main.ChatRequest(input=[
+                *followup.input,
+                main.MessageItem(id="turn-4", sender="user", content="17"),
+            ])
+            cleared, reply = await main._processar_turno(
+                end_followup, {}, "token", end_pending
             )
 
         self.assertIsNone(cleared)
@@ -125,10 +210,32 @@ class ConversationActionTests(unittest.IsolatedAsyncioTestCase):
             {
                 "titulo": "casamento",
                 "data": "2099-11-24T15:30",
-                "data_fim": None,
+                "data_fim": "2099-11-24T17:00",
                 "dia_inteiro": False,
             },
         )
+
+    async def test_event_end_must_be_after_start(self):
+        backend = AsyncMock()
+        with (
+            patch.object(main, "_hoje_local", return_value=main.date(2099, 1, 1)),
+            patch.object(main, "request_backend", backend),
+        ):
+            pending, prompt = await main._preparar_acao(
+                {
+                    "name": "criar_compromisso",
+                    "args": {
+                        "titulo": "Consulta",
+                        "data": "2099-01-02T15:00",
+                        "hora_fim": "14:00",
+                    },
+                },
+                "token",
+            )
+
+        self.assertEqual(pending["kind"], "create_agenda_draft")
+        self.assertIn("deve ser depois", prompt)
+        backend.assert_not_awaited()
 
     async def test_event_creation_requires_a_valid_future_datetime(self):
         backend = AsyncMock()

@@ -1,11 +1,11 @@
 import random
 import string
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException
+from smtplib import SMTPException
 from main import bcrypt_context, ALGORITHM, TIMER, SECRET_KEY
-from datetime import datetime,timedelta,timezone
 from dependencies import pegar_sessao, verificar_token
 from jose import jwt,JWTError
 from sqlmodel import Session, select
@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError, St
 from models import Usuario
 from fastapi.security import OAuth2PasswordRequestForm
 from schemas import UsuarioSchemas, LoginSchemas, SolicitarEmailSchema, ResetSenhaSchema
-from email_utils import enviar_email
+from email_utils import EmailConfigurationError, enviar_email
 
 auth_router = APIRouter(prefix="/auth", tags=["auth"])
 logger = logging.getLogger(__name__)
@@ -218,12 +218,34 @@ async def esqueci_senha(dados: SolicitarEmailSchema, session: Session = Depends(
     if usuario:
         codigo = gerar_recuperacao()
         usuario.codigo_recuperacao = codigo
-        usuario.codigo_recuperacao_expira = datetime.utcnow() + timedelta(minutes=15)
+        usuario.codigo_recuperacao_expira = datetime.now(timezone.utc) + timedelta(minutes=15)
         session.add(usuario)
         session.commit()
 
         corpo = f"<p>Seu código para redefinir sua senha (válido por 15 minutos) é:</p><h2>{codigo}</h2>"
-        enviar_email(usuario.email, "Recuperação de senha - Organizz.ai", corpo)
+        try:
+            enviar_email(usuario.email, "Recuperação de senha - Organizz.ai", corpo)
+        except EmailConfigurationError as error:
+            logger.error(
+                "Email de recuperação sem configuração (tipo=%s)",
+                type(error).__name__,
+            )
+            raise HTTPException(
+                status_code=503,
+                detail="Email não configurado. Preencha EMAIL_REMETENTE e EMAIL_SENHA em BACKEND/.env.",
+            ) from error
+        except (OSError, SMTPException) as error:
+            logger.error(
+                "Falha de conexão ou autenticação SMTP na recuperação (tipo=%s)",
+                type(error).__name__,
+            )
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "O Gmail encerrou a conexão durante o envio. Confira se EMAIL_REMETENTE "
+                    "é a conta que gerou a senha de app e se a senha está correta."
+                ),
+            ) from error
 
     return {"mensagem": "Se o email estiver cadastrado, um link de recuperação de senha foi enviado."}
 
@@ -239,7 +261,12 @@ async def resetar_senha(dados: ResetSenhaSchema, session: Session = Depends(pega
     if not usuario.codigo_recuperacao or usuario.codigo_recuperacao != dados.codigo:
         raise HTTPException(status_code=400, detail="Código inválido")
 
-    if usuario.codigo_recuperacao_expira < datetime.utcnow():
+    expiracao = usuario.codigo_recuperacao_expira
+    if expiracao is None:
+        raise HTTPException(status_code=400, detail="Código inválido")
+    if expiracao.tzinfo is None:
+        expiracao = expiracao.replace(tzinfo=timezone.utc)
+    if expiracao <= datetime.now(timezone.utc):
         raise HTTPException(status_code=400, detail="Código expirado")
 
     usuario.senha = bcrypt_context.hash(dados.nova_senha)
