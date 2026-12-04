@@ -198,8 +198,8 @@
 
 .openfinance__resumo {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: clamp(8px, 1.2vw, 12px);
 }
 
 .openfinance__card {
@@ -473,10 +473,6 @@
 }
 
 @media (max-width: 1000px) {
-    .openfinance__resumo {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .openfinance__grade {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -484,36 +480,102 @@
 
 @media (max-width: 600px) {
     .openfinance {
-        padding: 16px;
+        padding: 14px;
+        gap: 12px;
+    }
+
+    .openfinance__introducao {
+        min-width: 0;
+    }
+
+    .openfinance__introducao h2 {
+        font-size: 1rem;
+    }
+
+    .openfinance__descricao {
+        font-size: 0.88rem;
     }
 
     .openfinance__acoes {
         width: 100%;
+        gap: 8px;
     }
 
     .openfinance__botao {
         flex: 1 1 auto;
+        min-height: 42px;
     }
 
     .openfinance__periodo {
         flex: 1 1 120px;
     }
 
-    .openfinance__resumo {
-        grid-template-columns: minmax(0, 1fr);
+    .openfinance__periodo select {
+        min-height: 40px;
+    }
+
+    .openfinance__card {
+        padding: 10px 12px;
+    }
+
+    .openfinance__valor {
+        font-size: 1rem;
+    }
+
+    .openfinance__bloco {
+        padding: 12px;
+    }
+
+    .openfinance__conta,
+    .openfinance__conexao {
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+
+    .openfinance__saldo,
+    .openfinance__conexao .openfinance__botao {
+        margin-left: auto;
     }
 
     .openfinance__transacao {
         grid-template-columns: minmax(0, 1fr) auto;
+        align-items: flex-start;
     }
 
     .openfinance__transacao-data {
         grid-column: 1 / -1;
     }
 
+    .openfinance__transacao-nome {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .openfinance__transacao-valor {
+        font-size: 0.78rem;
+    }
+
     /* Em telas estreitas a lista ocupa mais altura antes de rolar,
        como a lista de tarefas. */
     .openfinance__bloco--rolavel {
-        max-height: 60vh;
+        max-height: 62vh;
+    }
+}
+
+/* Tablets e notebooks com tela de toque: botões e selects com área
+   confortável para o dedo. */
+@media (pointer: coarse) {
+    .openfinance__botao,
+    .openfinance__periodo select {
+        min-height: 42px;
+    }
+
+    /* 16px evita o zoom automático do iOS ao abrir o seletor. */
+    .openfinance__periodo select {
+        font-size: 16px;
+    }
+
+    .openfinance__transacao {
+        min-height: 44px;
     }
 }

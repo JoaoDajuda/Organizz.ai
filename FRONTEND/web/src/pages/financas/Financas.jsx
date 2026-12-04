@@ -63,14 +63,20 @@ const pluginTextoCentro = {
         if (!config) return
 
         const { ctx } = chart
+        // A rosca encolhe no celular; reduz a tipografia do centro junto
+        // para o valor não vazar do buraco do gráfico.
+        const escala = Math.max(0.68, Math.min(1, (chart.width || 360) / 360))
+        const titulo = Math.max(9, Math.round(11 * escala))
+        const valor = Math.max(12, Math.round(18 * escala))
+
         ctx.save()
         ctx.textAlign = "center"
-        ctx.font = "600 0.7rem Cinzel, serif"
+        ctx.font = `600 ${titulo}px Cinzel, serif`
         ctx.fillStyle = "#C5CCD6"
-        ctx.fillText(config.titulo, x, y - 10)
-        ctx.font = "700 1.15rem Cinzel, serif"
+        ctx.fillText(config.titulo, x, y - (10 * escala))
+        ctx.font = `700 ${valor}px Cinzel, serif`
         ctx.fillStyle = "#C9A94D"
-        ctx.fillText(config.valor, x, y + 12)
+        ctx.fillText(config.valor, x, y + (12 * escala))
         ctx.restore()
     },
 }

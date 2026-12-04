@@ -310,6 +310,73 @@
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 700px) {
+  /* O calendário precisa caber em 7 colunas mesmo em telas estreitas. */
+  .fc .fc-toolbar.fc-header-toolbar {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fc .fc-toolbar-chunk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .fc .fc-toolbar-chunk > :not(:first-child) {
+    margin-left: 0;
+  }
+
+  .fc .fc-toolbar-title {
+    font-size: clamp(0.95rem, 4vw, 1.25rem);
+    text-align: center;
+  }
+
+  .fc .fc-button {
+    padding: 5px 8px;
+    font-size: 0.68rem;
+    min-height: 32px;
+  }
+
+  .fc .fc-button-group {
+    gap: 3px;
+  }
+
+  .fc .fc-col-header-cell-cushion {
+    display: block;
+    padding: 6px 0;
+    font-size: 0.66rem;
+    letter-spacing: 0.02em;
+  }
+
+  .fc .fc-daygrid-day-number {
+    padding: 1px 3px;
+    font-size: 0.7rem;
+  }
+
+  .fc .fc-daygrid-day-frame {
+    min-height: 46px;
+  }
+
+  .fc .fc-daygrid-event {
+    padding: 0 2px;
+    font-size: 0.6rem;
+  }
+
+  .fc .fc-daygrid-more-link {
+    padding: 0 2px;
+    font-size: 0.58rem;
+  }
+
+  .fc .fc-event {
+    padding: 1px 3px;
+    font-size: 0.72rem;
+  }
+}
+
 @media (max-width: 520px) {
   .day-usage {
     padding: 12px;
@@ -321,5 +388,54 @@
 
   .day-usage h2 {
     font-size: 0.9rem;
+  }
+
+  /* Em telas estreitas mostra apenas 00h, 06h, 12h, 18h e 23:59. */
+  .day-usage__axis span:nth-child(even) {
+    display: none;
+  }
+
+  .day-usage__event {
+    padding: 1px 3px;
+    font-size: 0.64rem;
+  }
+
+  .day-usage__summary {
+    align-items: flex-start;
+  }
+
+  .day-usage__list li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
+@media (max-width: 400px) {
+  .fc .fc-toolbar-chunk:nth-child(3) .fc-button-group {
+    flex-wrap: nowrap;
+  }
+
+  .fc .fc-button {
+    padding: 5px 6px;
+    font-size: 0.62rem;
+    min-height: 32px;
+  }
+}
+
+/* Telas de toque: aumenta a área clicável do calendário sem inchar
+   o layout no desktop com mouse. */
+@media (pointer: coarse) {
+  .fc .fc-button {
+    min-height: 34px;
+  }
+
+  .fc .fc-daygrid-day-frame {
+    min-height: 52px;
+  }
+
+  .fc .fc-daygrid-more-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
   }
 }

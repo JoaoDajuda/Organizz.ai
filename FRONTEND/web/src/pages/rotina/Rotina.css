@@ -129,3 +129,58 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (max-width: 700px) {
+  .PaginaRotina {
+    gap: clamp(12px, 3vw, 18px);
+  }
+
+  .rotinaToolbar {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .rotinaCompromissos {
+    width: 100%;
+  }
+
+  .rotinaCompromissos__lista {
+    gap: 5px;
+  }
+
+  .compromissoChip {
+    max-width: 100%;
+    padding: 5px 8px;
+  }
+
+  .compromissoChip strong,
+  .compromissoChip span {
+    overflow-wrap: anywhere;
+  }
+
+  .rotinaCompromissoBotao {
+    width: 100%;
+    padding: 10px 14px;
+  }
+}
+
+@media (max-width: 420px) {
+  .compromissoChip {
+    width: 100%;
+  }
+
+  .compromissoChip span {
+    font-size: 0.68rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .compromissoChip,
+  .rotinaCompromissoBotao {
+    min-height: 42px;
+  }
+
+  .compromissoChip {
+    justify-content: center;
+  }
+}

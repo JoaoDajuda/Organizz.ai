@@ -37,18 +37,19 @@
 /* Cards de resumo (entradas / gastos / saldo) */
 .financasResumo {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    gap: clamp(10px, 1.5vw, 20px);
 }
 
 .financasCardResumo {
     display: flex;
     flex-direction: column;
     gap: 6px;
+    min-width: 0;
     background-color: var(--financas-surface);
     border: 1px solid rgba(201, 169, 77, 0.45);
     border-radius: 6px;
-    padding: 16px 20px;
+    padding: clamp(12px, 1.6vw, 18px) clamp(14px, 1.8vw, 20px);
 }
 
 .resumoRotulo {
@@ -78,7 +79,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(280px, 460px);
     align-items: start;
-    gap: 20px;
+    gap: clamp(12px, 1.5vw, 20px);
 }
 
 .cardTitulo {
@@ -137,10 +138,11 @@
 .financasCardGrafico,
 .financasCardTipos,
 .financasCardForm {
+    min-width: 0;
     background-color: var(--financas-surface);
     border: 1px solid rgba(201, 169, 77, 0.45);
     border-radius: 6px;
-    padding: 20px;
+    padding: clamp(14px, 2vw, 20px);
 }
 
 /* Coluna direita: card de tipos + formulário empilhados */
@@ -373,7 +375,71 @@
 }
 
 @media (max-width: 700px) {
-    .financasResumo {
-        grid-template-columns: minmax(0, 1fr);
+    .PaginaFinancas {
+        gap: clamp(12px, 3vw, 18px);
+    }
+
+    .financasTitulo {
+        font-size: clamp(1.1rem, 5vw, 1.5rem);
+    }
+
+    .financasSubtitulo {
+        font-size: 0.88rem;
+        line-height: 1.45;
+    }
+
+    .financasCardGrafico,
+    .financasCardTipos,
+    .financasCardForm {
+        padding: 14px;
+    }
+
+    .graficoArea {
+        width: 100%;
+        max-width: 340px;
+    }
+
+    .tipoItem {
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        padding: 9px 11px;
+    }
+
+    .tipoValores {
+        margin-left: auto;
+    }
+
+    .cardCabecalho {
+        align-items: flex-start;
+    }
+
+    .fonteSeletor {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 420px) {
+    .resumoValor {
+        font-size: 1.15rem;
+    }
+
+    .tipoNome {
+        flex-basis: calc(100% - 24px);
+    }
+
+    .tipoValores {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 8px;
+        margin-left: 24px;
+    }
+}
+
+/* Em telas de toque os seletores de fonte do gráfico precisam de uma
+   área confortável para o dedo. */
+@media (pointer: coarse) {
+    .fonteBotao {
+        min-height: 34px;
+        padding: 7px 14px;
     }
 }

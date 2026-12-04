@@ -38,6 +38,7 @@
     flex-direction: column;
     align-items: flex-start;
     width: 100%;
+    min-width: 0;
     padding: clamp(8px, 1vw, 10px);
     box-sizing: border-box;
     overflow: hidden;
@@ -48,20 +49,20 @@
     justify-content: flex-start;
     color: white;
     flex-direction: column;
+    align-items: stretch;
     list-style: none;
     font-size: clamp(0.95rem, 1.1vw + 0.6rem, 1.25rem);
-    gap: clamp(12px, 2vh, 24px);
+    gap: 32px;
     margin-left: 5%;
     margin-top: 10%;
-}
-
-.ItensMenu {
-    display: flex;
-    gap: 32px;
-    list-style: none;
+    padding: 0;
 }
 
 .ItensMenu a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
     text-decoration: none;
     font-family: var(--font-heading, 'Cinzel', serif);
     color: var(--color-cream, #E8DFC8);
@@ -88,12 +89,16 @@
     height: auto;
     max-width: 100%;
     margin: 10%;
+    flex: 0 0 auto;
 }
 
 .davidImage {
     display: flex;
     width: 90%;
     height: auto;
+    max-height: 45vh;
+    object-fit: contain;
+    object-position: bottom;
     margin-top: auto;
 }
 
@@ -101,22 +106,39 @@
     color: #fff;
     grid-column: 2;
     grid-row: 1;
+    /* O inner repete o padding e a largura máxima das páginas
+       (1440px), para o título e o botão "Sair" ficarem alinhados
+       com os cards em qualquer largura de tela. */
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 0 clamp(10px, 2vw, 20px);
+    margin-right: max(0px, 2vw - 18px);
+    box-sizing: border-box;
+    margin-top: 0;
+}
+
+.Header-inner {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    width: 90%;
-    min-width: 0;
     gap: clamp(8px, 1.5vw, 20px);
-    margin-top: 1%;
+    width: 100%;
+    max-width: 1440px;
+    min-width: 0;
+    margin-inline: auto;
 }
 
 .title {
     color: #C9A94D;
     margin: 0;
     min-width: 0;
-    font-size: clamp(1rem, 1.6vw + 0.7rem, 2rem);
-    line-height: 1.2;
+    /* O título vive na faixa entre a borda de cima da moldura e a linha
+       decorativa (~2,4% a 7,6% da altura). Em janelas baixas o tamanho
+       acompanha a altura para o texto não encostar na linha. */
+    font-size: clamp(1rem, min(1.5vw + 0.65rem, 3.4vh), 2rem);
+    line-height: 1.15;
     letter-spacing: 0.01em;
     overflow-wrap: break-word;
     text-wrap: balance;
@@ -230,4 +252,144 @@
     background: rgba(20, 15, 40, 0.95);
     color: var(--color-gold, #C9A94D);
     transform: translateY(-2px);
+}
+
+/* ------------------------------------------------------------------ */
+/* Celulares e janelas estreitas                                      */
+/* A moldura lateral é desenhada para o layout de duas colunas; no    */
+/* mobile ela atravessaria o conteúdo, então o shell vira uma coluna   */
+/* com navegação no topo e a página inteira rolando normalmente.      */
+/* Tablets (~768px) mantêm o menu lateral do layout original.         */
+/* ------------------------------------------------------------------ */
+@media (max-width: 700px) {
+    .MainContainer {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        height: 100vh;
+        height: 100dvh;
+        padding: 10px 12px;
+        padding-top: max(10px, env(safe-area-inset-top));
+        padding-left: max(12px, env(safe-area-inset-left));
+        padding-right: max(12px, env(safe-area-inset-right));
+        gap: 0;
+    }
+
+    .MainContainer-borda {
+        display: none;
+    }
+
+    .Menu {
+        grid-column: 1;
+        grid-row: 1;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0 0 8px;
+        overflow: visible;
+        border-bottom: 1px solid rgba(201, 169, 77, 0.25);
+    }
+
+    .logo {
+        width: clamp(62px, 17vw, 108px);
+        margin: 0;
+    }
+
+    .davidImage {
+        display: none;
+    }
+
+    .ItensMenu {
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 4px;
+        width: auto;
+        margin: 0;
+        font-size: 0.85rem;
+    }
+
+    .ItensMenu a {
+        min-height: 34px;
+        min-width: 92px;
+        justify-content: center;
+        padding: 5px 10px;
+        font-size: clamp(0.68rem, 2.6vw, 0.8rem);
+        letter-spacing: 0.03em;
+    }
+
+    .Header {
+        grid-column: 1;
+        grid-row: 2;
+        width: 100%;
+        padding: 0;
+        margin-right: 0;
+        margin-top: 10px;
+    }
+
+    .Header-inner {
+        gap: 10px;
+    }
+
+    .title {
+        flex: 1 1 auto;
+        font-size: clamp(1rem, 3.4vw, 1.35rem);
+    }
+
+    .content {
+        grid-column: 1;
+        grid-row: 3;
+        margin-right: 0;
+        padding: 4px 0 76px;
+        border-top: 0;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+@media (max-width: 480px) {
+    .MainContainer {
+        padding: 8px 10px;
+    }
+
+    .logo {
+        width: clamp(56px, 16vw, 80px);
+    }
+
+    .Header {
+        margin-top: 8px;
+    }
+
+    .logout-button {
+        min-height: 38px;
+        padding: 6px 12px;
+        border-radius: 8px;
+    }
+
+    .content {
+        padding-bottom: 84px;
+    }
+}
+
+/* Janelas baixas (notebooks pequenos ou celular deitado) */
+@media (max-height: 520px) and (max-width: 820px) {
+    .Menu {
+        padding-bottom: 4px;
+    }
+
+    .Header {
+        margin-top: 4px;
+    }
+
+    .title {
+        font-size: clamp(0.9rem, 3vw, 1.1rem);
+    }
+}
+
+/* Tablets de toque mantêm o botão de sair com área confortável. */
+@media (pointer: coarse) {
+    .logout-button {
+        min-height: 38px;
+        padding: 6px 12px;
+    }
 }
