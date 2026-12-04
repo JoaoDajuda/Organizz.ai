@@ -1,35 +1,185 @@
 .container {
+    height: 450px;
+    max-height: 450px;
     width: 100%;
-    height: 50vh;
-    padding: 10px;
+    overflow: hidden;
+    background-color: var(--routine-surface, #1B2A4A);
+    color: var(--routine-text, #F5F0E6);
+    border-radius: 6px;
+    border: 1px solid var(--routine-gold, #C9A94D);
+    display: flex;
+    flex-direction: column;
+}
+
+.TaskList {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    padding: 10px 10px 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    border: 1px solid #f9780091;
-    backdrop-filter: blur(10px);
-    border-radius: 5px;
+}
+
+.TaskFooter {
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 10px;
+    border-top: 1px solid rgba(201, 169, 77, 0.35);
+    background-color: var(--routine-surface, #1B2A4A);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.TaskFooter p[role="alert"] {
+    width: 90%;
+    margin: 0;
+    text-align: center;
 }
 
 .Task {
-    width: 95%;
+    width: 90%;
+    height: auto;
+    min-height: 54px;
+    flex: 0 0 auto;
+    border-left: 1px solid #475569;
+    background-color: var(--routine-surface, #1B2A4A);
+    border-radius: 4px;
     padding: 10px;
-    display: flex;
-    flex-direction: row;
+    border: 1px solid rgba(201, 169, 77, 0.45);
+    margin-bottom: 10px;
+    justify-content: center;
     align-items: center;
-    justify-content: space-between;
-    border: 1px solid #f9780091;
-    border-radius: 15px;
+    justify-self: center;
+    display: flex;
+    gap: 10px;
+    justify-content: flex-start;
+
 }
 
 .Task:hover {
     transform: scale(1.02);
+    transition: transform 0.2s ease-in-out;
 }
 
-.TaskInput {
+.TaskDayGroup {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     width: 100%;
-    padding: 10px;
-    border: 1px solid #ccc;
-    border-radius: 50%;
-    font-size: 24px;
+    flex: 0 0 auto;
+}
+
+.TaskDayTitle {
+    width: 90%;
+    margin: 12px 0 8px;
+    color: var(--routine-gold, #C9A94D);
+    font-size: 1rem;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.TaskTitle {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    border-left: 4px solid #475569;
+    padding-left: 12px;
+    height: 100%;
+}
+
+.TaskTime {
+    margin-top: 3px;
+    color: var(--routine-muted, #C5CCD6);
+    font-size: 0.8rem;
+    text-decoration: none;
+}
+
+.TaskDelete {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.TaskDelete:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+/* Compromissos recorrentes: somente leitura, sem checkbox ou exclusão */
+.Task--compromisso {
+    border-color: rgba(140, 174, 145, 0.55);
+    border-left: 3px solid #8cae91;
+    background-color: rgba(140, 174, 145, 0.08);
+    cursor: default;
+}
+
+.Task--compromisso:hover {
+    transform: none;
+}
+
+.TaskCompromissoIcon {
+    flex: 0 0 auto;
+    color: #8cae91;
+}
+
+.TaskTitle--compromisso {
+    border-left-color: #8cae91;
+}
+
+.TaskNome {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.TaskBadge {
+    padding: 1px 7px;
+    border: 1px solid rgba(140, 174, 145, 0.7);
+    border-radius: 999px;
+    color: #b9d6bd;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.Confirm {
+    width: fit-content;
+    min-width: 160px;
+    align-self: center;
+    background-color: var(--routine-gold, #C9A94D);
+    border: 1px solid var(--routine-gold, #C9A94D);
+    color: var(--routine-surface, #1B2A4A);
+    border-radius: 4px;
+    padding: 8px 16px;
+    cursor: pointer;
+    margin: 0;
+}
+
+.Confirm:hover {
+    background-color: #dfc276;
+    border-color: #dfc276;
+}
+.Confirm:active {
+    background-color: #a8863e;
+}
+
+/* Layout empilhado (janelas de desktop estreitas): a lista pode
+   crescer junto com a coluna, mantendo o scroll interno */
+@media (max-width: 1100px) {
+    .container {
+        height: auto;
+        max-height: 60vh;
+    }
 }

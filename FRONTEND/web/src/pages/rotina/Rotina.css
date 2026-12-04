@@ -1,115 +1,131 @@
-/* fullcalendar-overrides.css */
-
-.fc {
-  /* Variáveis nativas do FullCalendar v6 */
-  --fc-border-color: var(--color-gold, #C9A94D);
-  --fc-button-bg-color: var(--color-navy, #1B2A4A);
-  --fc-button-border-color: var(--color-navy, #1B2A4A);
-  --fc-button-hover-bg-color: var(--color-gold, #C9A94D);
-  --fc-button-hover-border-color: var(--color-gold, #C9A94D);
-  --fc-button-active-bg-color: var(--color-gold-dark, #A8863E);
-  --fc-today-bg-color: rgba(201, 169, 77, 0.12);
-  --fc-neutral-bg-color: var(--color-parchment, #F5F0E6);
-  --fc-page-bg-color: transparent;
-  --fc-event-bg-color: var(--color-navy, #1B2A4A);
-  --fc-event-border-color: var(--color-gold, #C9A94D);
-
-  font-family: var(--font-body, 'Cormorant Garamond', serif);
-}
-
-.fc .fc-scroller {
-  overflow: visible !important;
-}
-
-.fc .fc-daygrid-body {
-  overflow: visible !important;
-}
-
-/* Título do calendário (mês/ano) */
-.fc .fc-toolbar-title {
-  font-family: var(--font-heading, 'Cinzel', serif);
-  color: var(--color-navy, #1B2A4A);
-  font-size: clamp(1.25rem, 2vw + 0.5rem, 2rem);
-  letter-spacing: 0.03em;
-}
-
-/* Botões (prev/next/today/view switch) */
-.fc .fc-button {
-  font-family: var(--font-heading, 'Cinzel', serif);
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  border-radius: 4px;
-  box-shadow: none;
-}
-
-.fc .fc-button-primary:not(:disabled).fc-button-active {
-  background-color: var(--color-gold-dark, #A8863E);
-  border-color: var(--color-gold-dark, #A8863E);
-}
-
-/* Cabeçalho dos dias da semana */
-.fc .fc-col-header-cell-cushion {
-  font-family: var(--font-heading, 'Cinzel', serif);
-  color: var(--color-navy, #1B2A4A);
-  text-transform: uppercase;
-  font-size: 0.8rem;
-}
-
-/* Números dos dias */
-.fc .fc-daygrid-day-number {
-  font-family: var(--font-body, 'Cormorant Garamond', serif);
-  color: var(--color-navy, #1B2A4A);
-}
-
-/* Dia atual */
-.fc .fc-day-today .fc-daygrid-day-number {
-  font-weight: 700;
-  color: var(--color-gold-dark, #A8863E);
-}
-
-/* Eventos */
-.fc .fc-event {
-  border-radius: 3px;
-  padding: 2px 4px;
-  font-size: 0.85rem;
-}
-
-.fc .fc-event-title {
-  font-family: var(--font-body, 'Cormorant Garamond', serif);
-}
-
-/* Linhas de grade mais discretas */
-.fc-theme-standard td, .fc-theme-standard th {
-  border-color: rgba(201, 169, 77, 0.25);
-}
-
 .PaginaRotina {
-  display: flex;
-  align-items: flex-start;
+  --routine-surface: #1B2A4A;
+  --routine-gold: #C9A94D;
+  --routine-text: #F5F0E6;
+  --routine-muted: #C5CCD6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+.rotinaTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 460px);
+  align-items: start;
+  gap: 20px;
+  width: 100%;
 }
 
 .rotinaLeft {
-  flex: 1 1 520px;
-  min-width: 360px;
-  max-width: 640px;  
+  min-width: 0;
+}
+
+.rotinaToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+}
+
+.rotinaCompromissos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rotinaCompromissos__rotulo {
+  color: var(--routine-gold, #C9A94D);
+  font-family: var(--font-heading, 'Cinzel', serif);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.rotinaCompromissos__vazio {
+  color: var(--routine-muted, #C5CCD6);
+  font-size: 0.82rem;
+}
+
+.rotinaCompromissos__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compromissoChip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 5px 10px;
+  border: 1px solid rgba(140, 174, 145, 0.7);
+  border-left: 3px solid #8cae91;
+  border-radius: 4px;
+  background: rgba(140, 174, 145, 0.12);
+  color: var(--routine-text, #F5F0E6);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.compromissoChip:hover {
+  background: rgba(140, 174, 145, 0.24);
+}
+
+.compromissoChip strong {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.compromissoChip span {
+  color: var(--routine-muted, #C5CCD6);
+  font-size: 0.72rem;
+}
+
+.compromissoChip--inativo {
+  border-style: dashed;
+  opacity: 0.55;
+}
+
+.rotinaCompromissoBotao {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border: 1px solid var(--routine-gold, #C9A94D);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--routine-gold, #C9A94D);
+  font-family: var(--font-heading, 'Cinzel', serif);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.rotinaCompromissoBotao:hover {
+  background: var(--routine-gold, #C9A94D);
+  color: var(--routine-surface, #1B2A4A);
 }
 
 .rotinaRight {
-  flex: 1 1 320px;
   min-width: 0;
-  padding: 20px;
-  margin-top: 10vh;
+  padding: 0;
 }
 
-@media (max-width: 900px) {
-  .PaginaRotina {
-    flex-direction: column;
-  }
-  .rotinaLeft,
-  .rotinaRight {
-    flex: 1 1 auto;
-    width: 100%;
-    max-width: none;
+/* Área útil (descontando a sidebar) não comporta a visão de mês ao lado
+   da lista de tarefas: empilha em janelas de desktop mais estreitas */
+@media (max-width: 1100px) {
+  .rotinaTop {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

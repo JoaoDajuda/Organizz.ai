@@ -5,3 +5,208 @@ body {
     background-size: cover;
     font-family: sans-serif;
 }
+
+.Toastify__toast-theme--dark {
+    background: #1B2A4A;
+    color: #F5F0E6;
+    border: 1px solid #C9A94D;
+}
+
+.Toastify__toast-icon--error {
+    color: #C9A94D;
+}
+
+.Toastify__progress-bar--error {
+    background: #C9A94D;
+}
+
+/* Estrutura compartilhada dos modais (evento e escala) */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(6, 13, 26, 0.75);
+}
+
+.modal {
+    width: min(560px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    border: 1px solid var(--routine-gold, #C9A94D);
+    border-radius: 6px;
+    background: var(--routine-surface, #1B2A4A);
+    color: var(--routine-text, #F5F0E6);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    font-family: var(--font-body, 'Cormorant Garamond', serif);
+}
+
+.modal__cabecalho {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid rgba(201, 169, 77, 0.35);
+}
+
+.modal__eyebrow {
+    margin: 0 0 4px;
+    color: var(--routine-gold, #C9A94D);
+    font-family: var(--font-heading, 'Cinzel', serif);
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+}
+
+.modal__cabecalho h2 {
+    margin: 0;
+    font-family: var(--font-heading, 'Cinzel', serif);
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.modal__fechar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.modal__fechar:hover:not(:disabled) {
+    border-color: rgba(201, 169, 77, 0.5);
+    color: var(--routine-gold, #C9A94D);
+}
+
+.modal__corpo {
+    display: grid;
+    gap: 14px;
+    padding: 16px 18px 18px;
+}
+
+.modal__campo {
+    display: grid;
+    gap: 5px;
+    font-size: 0.85rem;
+}
+
+.modal__campo > span {
+    color: var(--routine-muted, #C5CCD6);
+}
+
+.modal__campo input,
+.modal__campo select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid rgba(201, 169, 77, 0.5);
+    border-radius: 4px;
+    background: rgba(8, 18, 35, 0.85);
+    color: var(--routine-text, #F5F0E6);
+    font: inherit;
+    font-size: 0.92rem;
+    color-scheme: dark;
+}
+
+.modal__campo input:focus,
+.modal__campo select:focus {
+    border-color: var(--routine-gold, #C9A94D);
+    outline: 2px solid rgba(201, 169, 77, 0.35);
+    outline-offset: 1px;
+}
+
+.modal__checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+}
+
+.modal__checkbox input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--routine-gold, #C9A94D);
+}
+
+.modal__erro {
+    margin: 0;
+    padding: 8px 10px;
+    border-left: 3px solid #d98c8c;
+    background: rgba(217, 140, 140, 0.12);
+    color: #f2c6c6;
+    font-size: 0.85rem;
+}
+
+.modal__acoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 2px;
+}
+
+.modal__botao {
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-family: var(--font-heading, 'Cinzel', serif);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.modal__botao:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.modal__botao--primario {
+    border: 1px solid var(--routine-gold, #C9A94D);
+    background: var(--routine-gold, #C9A94D);
+    color: var(--routine-surface, #1B2A4A);
+}
+
+.modal__botao--primario:hover:not(:disabled) {
+    background: #dfc276;
+    border-color: #dfc276;
+}
+
+.modal__botao--secundario {
+    border: 1px solid rgba(201, 169, 77, 0.55);
+    background: transparent;
+    color: var(--routine-text, #F5F0E6);
+}
+
+.modal__botao--secundario:hover:not(:disabled) {
+    border-color: var(--routine-gold, #C9A94D);
+    color: var(--routine-gold, #C9A94D);
+}
+
+.modal__botao--perigo {
+    border: 1px solid rgba(217, 140, 140, 0.6);
+    background: transparent;
+    color: #f2c6c6;
+}
+
+.modal__botao--perigo:hover:not(:disabled) {
+    border-color: #d98c8c;
+    background: rgba(217, 140, 140, 0.12);
+}
+
+@media (max-width: 480px) {
+    .modal__acoes {
+        flex-direction: column-reverse;
+    }
+
+    .modal__botao {
+        width: 100%;
+    }
+}

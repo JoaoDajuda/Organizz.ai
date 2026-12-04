@@ -1,0 +1,519 @@
+.openfinance {
+    --openfinance-surface: #1B2A4A;
+    --openfinance-surface-escura: #0F1B33;
+    --openfinance-gold: #C9A94D;
+    --openfinance-texto: #F5F0E6;
+    --openfinance-muted: #C5CCD6;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background-color: var(--openfinance-surface);
+    border: 1px solid rgba(201, 169, 77, 0.45);
+    border-radius: 6px;
+    padding: 20px;
+}
+
+.openfinance__cabecalho {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.openfinance__introducao {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: min(100%, 320px);
+    flex: 1 1 320px;
+}
+
+.openfinance__eyebrow {
+    margin: 0;
+    font-family: var(--font-heading, 'Cinzel', serif);
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    color: var(--openfinance-gold);
+}
+
+.openfinance__introducao h2 {
+    margin: 0;
+    font-family: var(--font-heading, 'Cinzel', serif);
+    color: var(--openfinance-gold);
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+}
+
+.openfinance__descricao {
+    margin: 0;
+    font-family: var(--font-body, 'Cormorant Garamond', serif);
+    color: var(--openfinance-muted);
+    font-size: 0.95rem;
+    line-height: 1.45;
+}
+
+.openfinance__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.openfinance__botao {
+    font-family: var(--font-heading, 'Cinzel', serif);
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 4px;
+    padding: 9px 14px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.openfinance__botao:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.openfinance__botao--primario {
+    background-color: var(--openfinance-gold);
+    border: 1px solid var(--openfinance-gold);
+    color: var(--openfinance-surface-escura);
+}
+
+.openfinance__botao--primario:hover:not(:disabled) {
+    background-color: #dfc276;
+    border-color: #dfc276;
+}
+
+.openfinance__botao--secundario {
+    background: transparent;
+    border: 1px solid rgba(201, 169, 77, 0.55);
+    color: var(--openfinance-texto);
+}
+
+.openfinance__botao--secundario:hover:not(:disabled) {
+    border-color: var(--openfinance-gold);
+    color: var(--openfinance-gold);
+}
+
+.openfinance__botao--perigo {
+    background: transparent;
+    border: 1px solid rgba(217, 140, 140, 0.6);
+    color: #f2c6c6;
+}
+
+.openfinance__botao--perigo:hover:not(:disabled) {
+    border-color: #d98c8c;
+    background: rgba(217, 140, 140, 0.12);
+}
+
+.openfinance__periodo {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-family: var(--font-heading, 'Cinzel', serif);
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--openfinance-muted);
+}
+
+.openfinance__periodo select {
+    background-color: var(--openfinance-surface-escura);
+    border: 1px solid rgba(201, 169, 77, 0.35);
+    border-radius: 4px;
+    color: var(--openfinance-texto);
+    font-family: var(--font-body, 'Cormorant Garamond', serif);
+    font-size: 0.92rem;
+    padding: 7px 10px;
+    color-scheme: dark;
+}
+
+.openfinance__periodo select:focus {
+    outline: none;
+    border-color: var(--openfinance-gold);
+}
+
+.openfinance__mensagem {
+    margin: 0;
+    padding: 9px 12px;
+    border-radius: 4px;
+    font-family: var(--font-body, 'Cormorant Garamond', serif);
+    font-size: 0.92rem;
+}
+
+.openfinance__mensagem--erro {
+    border-left: 3px solid #d98c8c;
+    background: rgba(217, 140, 140, 0.12);
+    color: #f2c6c6;
+}
+
+.openfinance__mensagem--sucesso {
+    border-left: 3px solid #7FC9A0;
+    background: rgba(127, 201, 160, 0.1);
+    color: #b9e6cd;
+}
+
+.openfinance__estado,
+.openfinance__vazio {
+    margin: 0;
+    font-family: var(--font-body, 'Cormorant Garamond', serif);
+    color: var(--openfinance-muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.openfinance__vazio {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 4px;
+}
+
+.openfinance__vazio p {
+    margin: 0;
+}
+
+.openfinance__dica {
+    margin: 0;
+    font-family: var(--font-body, 'Cormorant Garamond', serif);
+    color: var(--openfinance-muted);
+    font-size: 0.86rem;
+    line-height: 1.5;
+}
+
+.openfinance__dica code {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+    font-size: 0.8rem;
+    color: var(--openfinance-gold);
+    background: rgba(201, 169, 77, 0.1);
+    border: 1px solid rgba(201, 169, 77, 0.25);
+    border-radius: 3px;
+    padding: 1px 5px;
+}
+
+.openfinance__resumo {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.openfinance__card {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background-color: rgba(201, 169, 77, 0.06);
+    border: 1px solid rgba(201, 169, 77, 0.25);
+    border-radius: 4px;
+    padding: 12px 14px;
+}
+
+.openfinance__rotulo {
+    font-family: var(--font-heading, 'Cinzel', serif);
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--openfinance-muted);
+}
+
+.openfinance__valor {
+    font-family: var(--font-heading, 'Cinzel', serif);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--openfinance-texto);
+}
+
+.openfinance__valor--positivo {
+    color: #7FC9A0;
+}
+
+.openfinance__aviso {
+    padding: 10px 12px;
+    border-left: 3px solid var(--openfinance-gold);
+    background: rgba(201, 169, 77, 0.08);
+    border-radius: 4px;
+    font-family: var(--font-body, 'Cormorant Garamond', serif);
+    font-size: 0.88rem;
+    color: var(--openfinance-muted);
+}
+
+.openfinance__aviso p {
+    margin: 0 0 4px;
+}
+
+.openfinance__aviso ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.openfinance__grade {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+}
+
+.openfinance__bloco {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background-color: rgba(8, 18, 35, 0.35);
+    border: 1px solid rgba(201, 169, 77, 0.25);
+    border-radius: 4px;
+    padding: 14px;
+    min-width: 0;
+}
+
+/* Blocos com rolagem interna (mesmo padrão da aba de tarefas):
+   o bloco limita a altura e a lista rola por dentro, em vez de
+   esticar a seção inteira conforme chegam transações. */
+.openfinance__bloco--rolavel {
+    max-height: 380px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.openfinance__bloco--rolavel .openfinance__contas,
+.openfinance__bloco--rolavel .openfinance__transacoes,
+.openfinance__bloco--rolavel .openfinance__conexoes {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(201, 169, 77, 0.45) transparent;
+    padding-right: 6px;
+}
+
+/* Itens não encolhem dentro do flex: assim a lista rola em vez de esmagar. */
+.openfinance__bloco--rolavel .openfinance__titulo-bloco {
+    flex: 0 0 auto;
+}
+
+.openfinance__bloco--rolavel .openfinance__conta,
+.openfinance__bloco--rolavel .openfinance__transacao,
+.openfinance__bloco--rolavel .openfinance__conexao {
+    flex: 0 0 auto;
+}
+
+.openfinance__bloco--rolavel .openfinance__contas::-webkit-scrollbar,
+.openfinance__bloco--rolavel .openfinance__transacoes::-webkit-scrollbar,
+.openfinance__bloco--rolavel .openfinance__conexoes::-webkit-scrollbar {
+    width: 8px;
+}
+
+.openfinance__bloco--rolavel .openfinance__contas::-webkit-scrollbar-track,
+.openfinance__bloco--rolavel .openfinance__transacoes::-webkit-scrollbar-track,
+.openfinance__bloco--rolavel .openfinance__conexoes::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.openfinance__bloco--rolavel .openfinance__contas::-webkit-scrollbar-thumb,
+.openfinance__bloco--rolavel .openfinance__transacoes::-webkit-scrollbar-thumb,
+.openfinance__bloco--rolavel .openfinance__conexoes::-webkit-scrollbar-thumb {
+    background: rgba(201, 169, 77, 0.35);
+    border-radius: 999px;
+}
+
+.openfinance__bloco--rolavel .openfinance__contas::-webkit-scrollbar-thumb:hover,
+.openfinance__bloco--rolavel .openfinance__transacoes::-webkit-scrollbar-thumb:hover,
+.openfinance__bloco--rolavel .openfinance__conexoes::-webkit-scrollbar-thumb:hover {
+    background: rgba(201, 169, 77, 0.6);
+}
+
+.openfinance__titulo-bloco {
+    margin: 0;
+    font-family: var(--font-heading, 'Cinzel', serif);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--openfinance-gold);
+}
+
+.openfinance__contas,
+.openfinance__transacoes,
+.openfinance__conexoes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.openfinance__conta,
+.openfinance__conexao {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid rgba(201, 169, 77, 0.12);
+    padding-bottom: 8px;
+}
+
+.openfinance__conta:last-child,
+.openfinance__conexao:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.openfinance__conta-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.openfinance__conta-nome,
+.openfinance__conexao-banco {
+    margin: 0;
+    font-family: var(--font-body, 'Cormorant Garamond', serif);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--openfinance-texto);
+}
+
+.openfinance__conta-banco,
+.openfinance__conta-detalhe,
+.openfinance__conexao-status {
+    margin: 0;
+    font-family: var(--font-body, 'Cormorant Garamond', serif);
+    font-size: 0.82rem;
+    color: var(--openfinance-muted);
+}
+
+.openfinance__saldo {
+    font-family: var(--font-heading, 'Cinzel', serif);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--openfinance-texto);
+    white-space: nowrap;
+}
+
+.openfinance__saldo--negativo {
+    color: #E39B8B;
+}
+
+.openfinance__transacao {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid rgba(201, 169, 77, 0.12);
+    padding-bottom: 8px;
+}
+
+.openfinance__transacao:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.openfinance__transacao-data {
+    font-family: var(--font-body, 'Cormorant Garamond', serif);
+    font-size: 0.78rem;
+    color: var(--openfinance-muted);
+    white-space: nowrap;
+}
+
+.openfinance__transacao-descricao {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-family: var(--font-body, 'Cormorant Garamond', serif);
+    font-size: 0.92rem;
+    color: var(--openfinance-texto);
+}
+
+.openfinance__transacao-nome {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.openfinance__transacao-categoria {
+    align-self: flex-start;
+    font-family: var(--font-heading, 'Cinzel', serif);
+    font-size: 0.58rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--openfinance-gold);
+    background: rgba(201, 169, 77, 0.1);
+    border: 1px solid rgba(201, 169, 77, 0.25);
+    border-radius: 3px;
+    padding: 1px 5px;
+}
+
+.openfinance__transacao-valor {
+    font-family: var(--font-heading, 'Cinzel', serif);
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.openfinance__transacao-valor--entrada {
+    color: #7FC9A0;
+}
+
+.openfinance__transacao-valor--saida {
+    color: #E39B8B;
+}
+
+.openfinance__vazio-lista {
+    margin: 0;
+    font-family: var(--font-body, 'Cormorant Garamond', serif);
+    color: var(--openfinance-muted);
+    font-size: 0.9rem;
+}
+
+@media (max-width: 1000px) {
+    .openfinance__resumo {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .openfinance__grade {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .openfinance {
+        padding: 16px;
+    }
+
+    .openfinance__acoes {
+        width: 100%;
+    }
+
+    .openfinance__botao {
+        flex: 1 1 auto;
+    }
+
+    .openfinance__periodo {
+        flex: 1 1 120px;
+    }
+
+    .openfinance__resumo {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .openfinance__transacao {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .openfinance__transacao-data {
+        grid-column: 1 / -1;
+    }
+
+    /* Em telas estreitas a lista ocupa mais altura antes de rolar,
+       como a lista de tarefas. */
+    .openfinance__bloco--rolavel {
+        max-height: 60vh;
+    }
+}
