@@ -1,9 +1,47 @@
 * {margin: 0; padding: 0; box-sizing: border-box;}
 
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
 body {
     background-image: url('/assets/fundo.png');
     background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
     font-family: sans-serif;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+img,
+svg,
+canvas {
+    max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+button {
+    touch-action: manipulation;
+}
+
+::selection {
+    background: rgba(201, 169, 77, 0.35);
+    color: #fff;
 }
 
 .Toastify__toast-theme--dark {
@@ -35,7 +73,9 @@ body {
 .modal {
     width: min(560px, 100%);
     max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
     overflow-y: auto;
+    overscroll-behavior: contain;
     border: 1px solid var(--routine-gold, #C9A94D);
     border-radius: 6px;
     background: var(--routine-surface, #1B2A4A);
@@ -202,11 +242,67 @@ body {
 }
 
 @media (max-width: 480px) {
+    .modal-overlay {
+        padding: 10px;
+        align-items: flex-start;
+    }
+
+    .modal {
+        max-height: calc(100dvh - 20px);
+        margin-block: auto;
+    }
+
+    .modal__cabecalho,
+    .modal__corpo {
+        padding-inline: 14px;
+    }
+
     .modal__acoes {
         flex-direction: column-reverse;
     }
 
     .modal__botao {
         width: 100%;
+    }
+}
+
+@media (max-width: 520px), (pointer: coarse) {
+    /* Evita o zoom automático do iOS ao focar um campo e deixa os
+       controles do modal com altura confortável para o dedo. */
+    .modal__campo input,
+    .modal__campo select,
+    .modal__campo textarea {
+        font-size: 16px;
+        min-height: 42px;
+    }
+
+    .modal__checkbox {
+        gap: 10px;
+        min-height: 40px;
+    }
+
+    .modal__checkbox input {
+        width: 20px;
+        height: 20px;
+    }
+
+    .modal__botao {
+        min-height: 42px;
+    }
+
+    .modal__fechar {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }

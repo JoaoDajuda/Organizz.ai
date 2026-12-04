@@ -55,7 +55,7 @@
     box-sizing: border-box;
     width: min(500px, 100%);
     height: auto;
-    min-height: 600px;
+    min-height: min(600px, calc(100dvh - 40px));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -90,6 +90,9 @@
 }
 
 .Input {
+    width: 100%;
+    max-width: 340px;
+    box-sizing: border-box;
     padding: 12px;
     margin: 5px;
     border-radius: 5px;
@@ -237,6 +240,57 @@
         align-self: stretch;
         width: 100%;
         padding: 12px 28px;
+    }
+}
+
+@media (max-width: 380px) {
+    .ContainerPrincipal {
+        padding: 14px 4px;
+    }
+
+    .ContainerFormulario {
+        border-width: 14px;
+        border-image-width: 14px;
+        padding: 10px 2px;
+        gap: 10px;
+    }
+
+    .Input {
+        margin: 3px 0;
+        padding: 11px 10px;
+    }
+}
+
+/* Notebooks baixos e celular deitado: o formulário precisa caber na
+   altura disponível sem cortar os botões. */
+@media (max-height: 680px) {
+    .ContainerFormulario {
+        min-height: 0;
+        gap: 8px;
+        padding-block: 8px;
+    }
+
+    .Logo {
+        width: clamp(90px, 22vh, 130px);
+    }
+
+    .Input {
+        padding: 10px;
+    }
+}
+
+/* Os atalhos do login são <p> clicáveis; amplia a área de toque. */
+@media (pointer: coarse) {
+    .esqueceu,
+    .cadastro {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 4px 2px;
+    }
+
+    .BotaoLogin {
+        min-height: 44px;
     }
 }
 

@@ -1,7 +1,7 @@
 .niza-chat {
     position: fixed;
-    right: 24px;
-    bottom: 22px;
+    right: max(24px, env(safe-area-inset-right));
+    bottom: max(22px, env(safe-area-inset-bottom));
     z-index: 50;
     font-family: inherit;
 }
@@ -434,8 +434,8 @@
 
 @media (max-width: 520px) {
     .niza-chat {
-        right: 12px;
-        bottom: 14px;
+        right: max(12px, env(safe-area-inset-right));
+        bottom: max(14px, env(safe-area-inset-bottom));
     }
 
     .niza-chat__trigger {
@@ -448,10 +448,52 @@
     .niza-chat__panel {
         position: fixed;
         right: 8px;
-        bottom: 72px;
-        width: calc(100vw - 16px);
-        height: calc(100dvh - 88px);
-        min-height: min(340px, calc(100dvh - 88px));
+        left: 8px;
+        bottom: calc(72px + env(safe-area-inset-bottom));
+        width: auto;
+        height: calc(100dvh - 88px - env(safe-area-inset-bottom));
+        min-height: min(340px, calc(100dvh - 88px - env(safe-area-inset-bottom)));
+    }
+
+    .niza-chat__header {
+        padding: 13px 14px;
+    }
+
+    .niza-chat__header h2 {
+        font-size: 19px;
+    }
+
+    /* 16px evita o zoom automático do iOS ao focar o campo. */
+    .niza-chat__field textarea,
+    .niza-chat__field select,
+    .niza-chat__composer textarea {
+        font-size: 16px;
+    }
+
+    .niza-chat__onboarding {
+        padding: 14px;
+    }
+}
+
+@media (max-height: 480px) {
+    .niza-chat__panel {
+        bottom: calc(60px + env(safe-area-inset-bottom));
+        height: calc(100dvh - 68px - env(safe-area-inset-bottom));
+        min-height: 0;
+    }
+}
+
+/* Tablets de toque: mesmos cuidados de campos do celular. */
+@media (pointer: coarse) {
+    .niza-chat__field textarea,
+    .niza-chat__field select,
+    .niza-chat__composer textarea {
+        font-size: 16px;
+    }
+
+    .niza-chat__field select,
+    .niza-chat__send {
+        min-height: 44px;
     }
 }
 

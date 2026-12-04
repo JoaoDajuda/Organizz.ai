@@ -90,3 +90,14 @@
     margin-right: 0;
   }
 }
+
+@media (pointer: coarse) {
+  .compromisso-dia span {
+    min-height: 40px;
+    font-size: 0.85rem;
+  }
+
+  .compromisso-modal__acoes .modal__botao {
+    min-height: 42px;
+  }
+}

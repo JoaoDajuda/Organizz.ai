@@ -40,8 +40,10 @@ export default function Header() {
                 <img className="davidImage" src="/assets/davi.png" alt="" />
             </div>
             <div className="Header">
-                <h1 className="title">{title}</h1>
-                <button onClick={handleLogout} className="logout-button">Sair</button>
+                <div className="Header-inner">
+                    <h1 className="title">{title}</h1>
+                    <button onClick={handleLogout} className="logout-button">Sair</button>
+                </div>
             </div>
             <div className="content">
                 <Outlet />
