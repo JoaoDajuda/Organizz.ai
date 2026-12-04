@@ -90,6 +90,36 @@ export default StyleSheet.create({
     fontWeight: '500',
     marginTop: 8,
   },
+  cabecalhoGrafico: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  fonteSeletor: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(201,169,77,0.10)',
+    borderWidth: 1,
+    borderColor: '#A8863E',
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  fonteBotao: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  fonteBotaoAtivo: {
+    backgroundColor: 'rgba(201,169,77,0.30)',
+  },
+  textoFonte: {
+    color: '#A6B2BF',
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  textoFonteAtivo: {
+    color: '#D4B16A',
+  },
   cardGrafico: {
     backgroundColor: 'rgba(16,35,55,0.92)',
     borderWidth: 1,

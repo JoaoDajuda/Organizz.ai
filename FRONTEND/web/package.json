@@ -17,8 +17,8 @@
     "@fullcalendar/timegrid": "^6.1.21",
     "@fullcalendar/web-component": "^7.1.0",
     "axios": "^1.19.0",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-router-dom": "^7.18.4",
     "temporal-polyfill": "^1.0.5"
   },

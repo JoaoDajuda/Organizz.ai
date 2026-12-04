@@ -6,11 +6,26 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { buscarOnboarding } from '../../../services/api';
 import { obterAccessToken } from '../../../services/authStorage';
+import { obterHostDesenvolvimento } from '../../../services/config';
 import Onboarding from '../onboarding';
 import styles from './stylesNizza';
 
-const WS_URL = process.env.EXPO_PUBLIC_BOT_WS_URL ||
-    'ws://localhost:8001/robo/ws';
+// O bot da NIZZA roda separado, na porta 8001.
+function resolverBotWsUrl() {
+    if (process.env.EXPO_PUBLIC_BOT_WS_URL) {
+        return process.env.EXPO_PUBLIC_BOT_WS_URL;
+    }
+
+    const host = obterHostDesenvolvimento();
+
+    if (host) {
+        return `ws://${host}:8001/robo/ws`;
+    }
+
+    return null;
+}
+
+const WS_URL = resolverBotWsUrl();
 
 export default function Nizza({ aberto, fechar }) {
     const [tela, setTela] = useState('carregando');
@@ -68,6 +83,12 @@ export default function Nizza({ aberto, fechar }) {
 
                 if (!token) {
                     throw new Error('Sessão expirada. Faça login novamente.');
+                }
+
+                if (!WS_URL) {
+                    throw new Error(
+                        'NIZZA não configurada. Defina EXPO_PUBLIC_BOT_WS_URL.'
+                    );
                 }
 
                 socket = new WebSocket(WS_URL);

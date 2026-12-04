@@ -7,6 +7,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import Svg, { Circle } from 'react-native-svg';
 import MainLayout from '../../layout/MainLayout';
 import useCustomAlert from '../../layout/useCustomAlert';
+import OpenFinance from '../../OpenFinance';
 import {
     listarValores,
     criarValor,
@@ -60,6 +61,11 @@ export default function Planner({ navigation }) {
     const [data, setData] = useState(hoje());
     const [ocupado, setOcupado] = useState(false);
     const [erro, setErro] = useState('');
+    const [dadosBanco, setDadosBanco] = useState({
+        conexoes: [],
+        resumo: null
+    });
+    const [fonte, setFonte] = useState('banco');
 
     const carregar = useCallback(async () => {
         try {
@@ -80,15 +86,21 @@ export default function Planner({ navigation }) {
         String(x.data_movimentacao).slice(0, 7) === mes
     );
 
-    const receitas = itens
+    // Fonte dos dados: bancos conectados via Pluggy ou lançamentos manuais.
+    const resumoBanco = dadosBanco.resumo;
+    const temBanco = (dadosBanco.conexoes?.length ?? 0) > 0;
+    const usarBanco =
+        temBanco && Boolean(resumoBanco) && fonte === 'banco';
+
+    const receitasManuais = itens
         .filter(x => x.tipo_valor === 'Entrada')
         .reduce((a, x) => a + Number(x.valor), 0);
 
-    const despesas = itens
+    const despesasManuais = itens
         .filter(x => x.tipo_valor === 'Saida')
         .reduce((a, x) => a + Number(x.valor), 0);
 
-    const grupos = Object.keys(cats)
+    const gruposManuais = Object.keys(cats)
         .map(c => ({
             c,
             v: itens
@@ -100,6 +112,25 @@ export default function Planner({ navigation }) {
         }))
         .filter(x => x.v > 0)
         .sort((a, b) => b.v - a.v);
+
+    const grupos = usarBanco
+        ? (resumoBanco.gastos_por_categoria ?? []).map(item => ({
+            c: item.categoria || 'Outros',
+            v: Number(item.total)
+        }))
+        : gruposManuais;
+
+    const receitas = usarBanco
+        ? Number(resumoBanco.entradas ?? 0)
+        : receitasManuais;
+
+    const despesas = usarBanco
+        ? Number(resumoBanco.gastos ?? 0)
+        : despesasManuais;
+
+    const saldo = usarBanco
+        ? Number(resumoBanco.saldo_periodo ?? 0)
+        : receitas - despesas;
 
     const mudarMes = n => {
         const [a, m] = mes.split('-').map(Number);
@@ -193,24 +224,35 @@ export default function Planner({ navigation }) {
                     />
                 }
             >
-                <View style={s.linhaCards}>
-                    {botao('‹', () => mudarMes(-1))}
+                {usarBanco ? (
+                    <View style={[s.linhaCards, { justifyContent: 'center' }]}>
+                        <Text style={txt}>
+                            Bancos conectados · últimos{' '}
+                            {resumoBanco.periodo_dias ?? 30} dias
+                        </Text>
+                    </View>
+                ) : (
+                    <View style={s.linhaCards}>
+                        {botao('‹', () => mudarMes(-1))}
 
-                    <Text style={txt}>
-                        {mes.split('-').reverse().join('/')}
-                    </Text>
+                        <Text style={txt}>
+                            {mes.split('-').reverse().join('/')}
+                        </Text>
 
-                    {botao('›', () => mudarMes(1))}
-                </View>
+                        {botao('›', () => mudarMes(1))}
+                    </View>
+                )}
 
                 {!!erro && <Text style={s.valorDespesa}>{erro}</Text>}
 
                 <View style={s.resumo}>
                     <View style={s.cardSaldo}>
-                        <Text style={s.labelSaldo}>Saldo do mês</Text>
+                        <Text style={s.labelSaldo}>
+                            {usarBanco ? 'Saldo do período' : 'Saldo do mês'}
+                        </Text>
 
                         <Text style={s.valorSaldo}>
-                            {moeda(receitas - despesas)}
+                            {moeda(saldo)}
                         </Text>
                     </View>
 
@@ -233,7 +275,43 @@ export default function Planner({ navigation }) {
                     </View>
                 </View>
 
-                <Text style={s.tituloSecao}>Gastos por categoria</Text>
+                <View style={s.cabecalhoGrafico}>
+                    <Text style={s.tituloSecao}>Gastos por categoria</Text>
+
+                    {temBanco && resumoBanco && (
+                        <View style={s.fonteSeletor}>
+                            <TouchableOpacity
+                                style={[
+                                    s.fonteBotao,
+                                    fonte === 'banco' && s.fonteBotaoAtivo
+                                ]}
+                                onPress={() => setFonte('banco')}
+                            >
+                                <Text style={[
+                                    s.textoFonte,
+                                    fonte === 'banco' && s.textoFonteAtivo
+                                ]}>
+                                    Banco
+                                </Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                style={[
+                                    s.fonteBotao,
+                                    fonte === 'manual' && s.fonteBotaoAtivo
+                                ]}
+                                onPress={() => setFonte('manual')}
+                            >
+                                <Text style={[
+                                    s.textoFonte,
+                                    fonte === 'manual' && s.textoFonteAtivo
+                                ]}>
+                                    Meus lançamentos
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    )}
+                </View>
 
                 <View style={s.cardGrafico}>
                     <View style={{
@@ -258,7 +336,9 @@ export default function Planner({ navigation }) {
                             />
 
                             {grupos.map(({ c, v }) => {
-                                const len = v / despesas * circ;
+                                const len = despesas > 0
+                                    ? v / despesas * circ
+                                    : 0;
                                 const o = offset;
                                 offset += len;
 
@@ -268,7 +348,7 @@ export default function Planner({ navigation }) {
                                         cx={90}
                                         cy={90}
                                         r={65}
-                                        stroke={cats[c]}
+                                        stroke={cats[c] || '#475569'}
                                         strokeWidth={25}
                                         fill="none"
                                         strokeDasharray={[
@@ -284,7 +364,9 @@ export default function Planner({ navigation }) {
                             })}
                         </Svg>
 
-                        <Text style={txt}>Total do mês</Text>
+                        <Text style={txt}>
+                            {usarBanco ? 'Total do período' : 'Total do mês'}
+                        </Text>
 
                         <Text style={s.valorDespesa}>
                             {moeda(despesas)}
@@ -293,15 +375,21 @@ export default function Planner({ navigation }) {
 
                     {grupos.map(({ c, v }) => (
                         <Text key={c} style={txt}>
-                            <Text style={{ color: cats[c] }}>● </Text>
+                            <Text style={{ color: cats[c] || '#475569' }}>
+                                ●{' '}
+                            </Text>
                             {c}: {moeda(v)}
-                            {' '}({Math.round(v / despesas * 100)}%)
+                            {' '}({Math.round(
+                                despesas > 0 ? v / despesas * 100 : 0
+                            )}%)
                         </Text>
                     ))}
 
                     {!grupos.length && (
                         <Text style={[txt, { textAlign: 'center' }]}>
-                            Nenhuma despesa neste mês.
+                            {usarBanco
+                                ? 'Nenhum gasto encontrado nos bancos conectados neste período.'
+                                : 'Nenhuma despesa neste mês.'}
                         </Text>
                     )}
                 </View>
@@ -325,7 +413,9 @@ export default function Planner({ navigation }) {
                     ))}
                 </View>
 
-                <Text style={s.tituloSecao}>Movimentações</Text>
+                <OpenFinance onResumo={setDadosBanco} />
+
+                <Text style={s.tituloSecao}>Movimentações manuais</Text>
 
                 <View style={s.cardHistorico}>
                     {!itens.length && (

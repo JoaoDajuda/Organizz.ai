@@ -10,11 +10,13 @@ export default function useCustomAlert() {
         setAlerta({ mensagem, titulo, tipo });
     };
 
-    const confirmar = (mensagem, acao) => {
+    const confirmar = (mensagem, acao, opcoes = {}) => {
         setAlerta({
-            titulo: 'Excluir registro',
+            titulo: opcoes.titulo || 'Excluir registro',
             mensagem,
             tipo: 'confirmacao',
+            icone: opcoes.icone || 'trash-outline',
+            textoConfirmar: opcoes.textoConfirmar || 'Excluir',
             confirmar: acao
         });
     };

@@ -8,6 +8,8 @@ export default function CustomAlert({
     titulo = 'Atenção',
     mensagem,
     tipo = 'aviso',
+    icone,
+    textoConfirmar = 'Excluir',
     fechar,
     confirmar
 }) {
@@ -18,7 +20,10 @@ export default function CustomAlert({
         confirmacao: { icone: 'trash-outline', cor: '#D4B16A' }
     };
 
-    const config = tipos[tipo] || tipos.aviso;
+    const config = {
+        ...(tipos[tipo] || tipos.aviso),
+        ...(icone ? { icone } : {})
+    };
     const confirmacao = tipo === 'confirmacao';
 
     return (
@@ -61,7 +66,7 @@ export default function CustomAlert({
                                     }}
                                 >
                                     <Text style={styles.textoExcluir}>
-                                        Excluir
+                                        {textoConfirmar}
                                     </Text>
                                 </TouchableOpacity>
                             </>

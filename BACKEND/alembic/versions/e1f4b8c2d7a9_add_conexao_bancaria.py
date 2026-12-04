@@ -1,8 +1,8 @@
 """add conexao bancaria
 
-Revision ID: b7e2c4a9d1f0
-Revises: 9934bd71d9f7
-Create Date: 2026-12-02 00:30:00.000000
+Revision ID: e1f4b8c2d7a9
+Revises: d4a2e9f5b8c1
+Create Date: 2026-12-02 00:45:00.000000
 
 """
 from typing import Sequence, Union
@@ -13,8 +13,8 @@ import sqlmodel
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'b7e2c4a9d1f0'
-down_revision: Union[str, Sequence[str], None] = '9934bd71d9f7'
+revision: str = 'e1f4b8c2d7a9'
+down_revision: Union[str, Sequence[str], None] = 'd4a2e9f5b8c1'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

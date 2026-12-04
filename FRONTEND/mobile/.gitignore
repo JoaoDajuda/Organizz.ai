@@ -1,7 +1,35 @@
-
+# Expo
 .expo/
-.env
- echo .expo/ echo .env git check-ignore .expo/ .env npx expo-doctor
+dist/
+web-build/
+expo-env.d.ts
 
-.expo/
+# Nativo gerado pelo Expo
+/android
+/ios
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# Debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# Ambiente local
 .env
+.env*.local
+
+# TypeScript
+*.tsbuildinfo

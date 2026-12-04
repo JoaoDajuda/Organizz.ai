@@ -4,8 +4,39 @@ import {
     obterRefreshToken,
     limparTokens
 } from './authStorage';
+import { obterHostDesenvolvimento } from './config';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+// Resolve a URL da API conforme o ambiente:
+// - EXPO_PUBLIC_API_URL tem prioridade (produção, staging, túnel).
+// - Em desenvolvimento, reaproveita o host do bundler do Expo (IP da máquina).
+// - Em produção sem configuração, não cai em localhost: falha explicitamente.
+function resolverApiUrl() {
+    const configurada = process.env.EXPO_PUBLIC_API_URL;
+
+    if (configurada) {
+        return configurada.replace(/\/+$/, '');
+    }
+
+    const host = obterHostDesenvolvimento();
+
+    if (host) {
+        return `http://${host}:8000`;
+    }
+
+    return null;
+}
+
+const API_URL = resolverApiUrl();
+
+function obterApiUrl() {
+    if (API_URL) {
+        return API_URL;
+    }
+
+    throw new Error(
+        'API não configurada. Defina EXPO_PUBLIC_API_URL no build de produção.'
+    );
+}
 
 let renovacao = null;
 
@@ -16,7 +47,7 @@ async function renovarToken() {
         throw new Error('Sessão expirada.');
     }
 
-    const resposta = await fetch(`${API_URL}/auth/refresh`, {
+    const resposta = await fetch(`${obterApiUrl()}/auth/refresh`, {
         method: 'GET',
         headers: {
             Authorization: `Bearer ${refreshToken}`
@@ -57,7 +88,7 @@ async function requisicao(
         }
     }
 
-    const resposta = await fetch(`${API_URL}${rota}`, {
+    const resposta = await fetch(`${obterApiUrl()}${rota}`, {
         method: metodo,
         headers,
         body: corpo !== null ? JSON.stringify(corpo) : undefined
@@ -90,7 +121,11 @@ async function requisicao(
                 ? detalhe
                 : 'Não foi possível realizar a operação.';
 
-        throw new Error(mensagem);
+        const erro = new Error(mensagem);
+        erro.status = resposta.status;
+        erro.dados = dados;
+
+        throw erro;
     }
 
     return dados;
@@ -197,4 +232,42 @@ export function criarValor(dados) {
 
 export function excluirValor(id) {
     return requisicao(`/valores/${id}`, 'DELETE');
+}
+
+// Open Finance (Pluggy)
+
+export function criarConnectToken() {
+    return requisicao('/openfinance/connect-token', 'POST');
+}
+
+export async function listarConexoesBancarias() {
+    const dados = await requisicao('/openfinance/items');
+
+    return dados?.results ?? [];
+}
+
+export function salvarConexaoBancaria(itemId) {
+    return requisicao('/openfinance/items', 'POST', {
+        item_id: itemId
+    });
+}
+
+export async function obterResumoOpenFinance(dias = 30) {
+    try {
+        return await requisicao(`/openfinance/summary?dias=${dias}`);
+    } catch (e) {
+        // Sem conexões o backend responde 404; tratamos como "sem resumo".
+        if (e.status === 404) {
+            return null;
+        }
+
+        throw e;
+    }
+}
+
+export function revogarConexaoBancaria(itemId) {
+    return requisicao(
+        `/openfinance/items/${encodeURIComponent(itemId)}`,
+        'DELETE'
+    );
 }

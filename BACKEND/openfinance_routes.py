@@ -4,7 +4,7 @@ Fluxo:
 1. O frontend pede um Connect Token para `POST /openfinance/connect-token`.
 2. O widget da Pluggy cria o item e devolve o `item_id` no onSuccess.
 3. O frontend envia o `item_id` para `POST /openfinance/items`.
-4. A Nizza / o app consultam `GET /openfinance/summary`.
+4. A página de Finanças (e a Niza) consultam `GET /openfinance/summary`.
 
 Segurança:
 - Todas as rotas exigem o JWT do Organizz.ai.
@@ -28,6 +28,59 @@ from schemas import ConexaoBancariaSchema
 openfinance_router = APIRouter(prefix="/openfinance", tags=["openfinance"])
 
 client = PluggyClient()
+
+# A Pluggy entrega as transações já categorizadas (Enrichment), com um
+# `categoryId` hierárquico. Traduzimos os prefixos para os tipos de gasto que
+# a tela de Finanças usa. Categorias neutras não entram no fluxo de caixa:
+# transferências entre contas da mesma pessoa, pagamento de fatura e
+# investimentos (aporte/resgate), que distorceriam "entradas x gastos".
+CATEGORIAS_NEUTRAS = ("03", "04", "0510")
+
+MAPA_TIPOS_GASTO = {
+    "02": "Outros",       # empréstimos e financiamentos
+    "06": "Outros",       # obrigações legais
+    "07": "Outros",       # serviços (subcategorias tratadas abaixo)
+    "08": "Outros",       # compras
+    "09": "Lazer",        # serviços digitais
+    "10": "Alimentação",  # supermercado
+    "11": "Alimentação",  # alimentos e bebidas
+    "12": "Lazer",        # viagens
+    "13": "Outros",       # doações
+    "14": "Lazer",        # apostas
+    "15": "Outros",       # impostos
+    "16": "Outros",       # taxas bancárias
+    "17": "Moradia",      # moradia
+    "18": "Saúde",        # saúde
+    "19": "Transporte",   # transporte
+    "20": "Outros",       # seguros
+    "21": "Lazer",        # lazer
+    "99": "Outros",
+}
+
+
+def _categoria_gasto(categoria_id: Any) -> str:
+    """Traduz o `categoryId` da Pluggy para um tipo de gasto do Organizz.ai."""
+    cid = str(categoria_id or "")
+    if not cid:
+        return "Outros"
+
+    # Subcategorias de "Serviços" têm destinos específicos.
+    if cid.startswith("0701"):
+        return "Moradia"  # telecomunicações
+    if cid.startswith("0702"):
+        return "Educação"
+    if cid.startswith("0703"):
+        return "Saúde"
+    if cid.startswith("0704"):
+        return "Lazer"
+    if cid.startswith("2003"):
+        return "Saúde"  # seguro saúde
+
+    return MAPA_TIPOS_GASTO.get(cid[:2], "Outros")
+
+
+def _eh_categoria_neutra(categoria_id: Any) -> bool:
+    return str(categoria_id or "").startswith(CATEGORIAS_NEUTRAS)
 
 
 def _converter_erro(exc: PluggyError) -> HTTPException:
@@ -69,6 +122,7 @@ def _serializar_conta(conta: dict[str, Any], item_id: str, banco: str | None) ->
 
 def _serializar_transacao(transacao: dict[str, Any]) -> dict[str, Any]:
     # Não expomos paymentData (contém CPF/CNPJ de pagador/recebedor).
+    categoria_id = transacao.get("categoryId")
     return {
         "id": transacao.get("id"),
         "data": transacao.get("date"),
@@ -77,6 +131,9 @@ def _serializar_transacao(transacao: dict[str, Any]) -> dict[str, Any]:
         "tipo": transacao.get("type"),
         "status": transacao.get("status"),
         "conta_id": transacao.get("accountId"),
+        "categoria_id": categoria_id,
+        # Categoria já traduzida para os tipos da tela (None quando neutra).
+        "categoria": None if _eh_categoria_neutra(categoria_id) else _categoria_gasto(categoria_id),
     }
 
 
@@ -149,7 +206,7 @@ def salvar_conexao(
 
     # Impede que um usuário vincule o item de outra pessoa.
     client_user_id = item.get("clientUserId")
-    if str(client_user_id) != str(usuario.id_usuario):
+    if client_user_id is None or str(client_user_id) != str(usuario.id_usuario):
         raise HTTPException(
             status_code=403,
             detail="Este item não pertence ao usuário autenticado.",
@@ -317,10 +374,39 @@ def resumo_financeiro(
         2,
     )
 
+    # Fluxo de caixa do período para os cards e o gráfico por tipo de gasto.
+    entradas = 0.0
+    gastos = 0.0
+    por_categoria: dict[str, float] = {}
+
+    for transacao in transacoes:
+        if _eh_categoria_neutra(transacao.get("categoria_id")):
+            continue
+
+        valor = float(transacao.get("valor") or 0)
+        if valor > 0:
+            entradas += valor
+        elif valor < 0:
+            gasto = -valor
+            gastos += gasto
+            categoria = transacao.get("categoria") or "Outros"
+            por_categoria[categoria] = por_categoria.get(categoria, 0.0) + gasto
+
+    gastos_por_categoria = [
+        {"categoria": categoria, "total": round(total, 2)}
+        for categoria, total in sorted(
+            por_categoria.items(), key=lambda item: item[1], reverse=True
+        )
+    ]
+
     return {
         "conexoes": conexoes_info,
         "contas": contas,
         "saldo_total": saldo_total,
+        "entradas": round(entradas, 2),
+        "gastos": round(gastos, 2),
+        "saldo_periodo": round(entradas - gastos, 2),
+        "gastos_por_categoria": gastos_por_categoria,
         "periodo_dias": dias,
         "total_transacoes": len(transacoes),
         "transacoes_recentes": transacoes[:20],
