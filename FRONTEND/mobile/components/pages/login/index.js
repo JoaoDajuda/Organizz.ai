@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import {
-    Image, Text, View, TextInput, TouchableOpacity,
+    Image, Text, View, TouchableOpacity,
     ScrollView, KeyboardAvoidingView, Platform,
-    Pressable, ActivityIndicator
+    Pressable
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import GreekBackground from '../../layout/GreekBackground';
+import Botao from '../../ui/Botao';
+import Campo from '../../ui/Campo';
 import { fazerLogin } from '../../../services/api';
 import styles from './stylesLogin';
 
@@ -13,6 +16,7 @@ export default function Login() {
     const navigation = useNavigation();
     const [email, setEmail] = useState('');
     const [senha, setSenha] = useState('');
+    const [mostrarSenha, setMostrarSenha] = useState(false);
     const [mensagem, setMensagem] = useState('');
     const [carregando, setCarregando] = useState(false);
 
@@ -59,10 +63,10 @@ export default function Login() {
                         />
 
                         <View style={styles.containerInputs}>
-                            <TextInput
-                                style={styles.input}
-                                placeholder="Digite seu email:"
-                                placeholderTextColor="#FFFFFF"
+                            <Campo
+                                label="E-mail"
+                                icone="mail-outline"
+                                placeholder="voce@exemplo.com"
                                 keyboardType="email-address"
                                 autoCapitalize="none"
                                 autoCorrect={false}
@@ -70,22 +74,46 @@ export default function Login() {
                                 onChangeText={setEmail}
                             />
 
-                            <TextInput
-                                style={styles.input}
-                                placeholder="Digite sua senha:"
-                                placeholderTextColor="#FFFFFF"
-                                secureTextEntry
+                            <Campo
+                                label="Senha"
+                                icone="lock-closed-outline"
+                                placeholder="Sua senha"
+                                secureTextEntry={!mostrarSenha}
                                 value={senha}
                                 onChangeText={setSenha}
+                                direita={(
+                                    <TouchableOpacity
+                                        onPress={() =>
+                                            setMostrarSenha(!mostrarSenha)
+                                        }
+                                        style={styles.olho}
+                                        accessibilityLabel={mostrarSenha
+                                            ? 'Ocultar senha'
+                                            : 'Mostrar senha'}
+                                    >
+                                        <Ionicons
+                                            name={mostrarSenha
+                                                ? 'eye-off-outline'
+                                                : 'eye-outline'}
+                                            size={20}
+                                            color="#C49A46"
+                                        />
+                                    </TouchableOpacity>
+                                )}
                             />
 
                             {!!mensagem && (
-                                <Text style={{
-                                    color: '#E47C7C',
-                                    textAlign: 'center'
-                                }}>
-                                    {mensagem}
-                                </Text>
+                                <View style={styles.alerta}>
+                                    <Ionicons
+                                        name="alert-circle-outline"
+                                        size={16}
+                                        color="#E47C7C"
+                                    />
+
+                                    <Text style={styles.alertaTexto}>
+                                        {mensagem}
+                                    </Text>
+                                </View>
                             )}
                         </View>
 
@@ -113,17 +141,14 @@ export default function Login() {
                                 </Pressable>
                             </View>
 
-                            <TouchableOpacity
-                                style={styles.botao}
+                            <Botao
+                                variante="primario"
                                 onPress={entrar}
-                                disabled={carregando}
+                                carregando={carregando}
+                                style={styles.botaoLogin}
                             >
-                                {carregando ? (
-                                    <ActivityIndicator color="#D4B16A" />
-                                ) : (
-                                    <Text style={styles.textoBotao}>Login</Text>
-                                )}
-                            </TouchableOpacity>
+                                Entrar
+                            </Botao>
                         </View>
                     </View>
                 </ScrollView>

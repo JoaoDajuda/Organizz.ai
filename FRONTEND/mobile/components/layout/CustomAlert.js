@@ -1,6 +1,7 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity } from 'react-native';
+import { Modal, View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Botao from '../ui/Botao';
 import styles from './stylesCustomAlert';
 
 export default function CustomAlert({
@@ -10,6 +11,7 @@ export default function CustomAlert({
     tipo = 'aviso',
     icone,
     textoConfirmar = 'Excluir',
+    textoCancelar = 'Cancelar',
     fechar,
     confirmar
 }) {
@@ -32,14 +34,20 @@ export default function CustomAlert({
             transparent
             animationType="fade"
             onRequestClose={fechar}
+            statusBarTranslucent
         >
             <View style={styles.fundo}>
                 <View style={styles.card}>
-                    <Ionicons
-                        name={config.icone}
-                        size={48}
-                        color={config.cor}
-                    />
+                    <View style={[
+                        styles.iconeCirculo,
+                        { borderColor: config.cor, backgroundColor: `${config.cor}1A` }
+                    ]}>
+                        <Ionicons
+                            name={config.icone}
+                            size={40}
+                            color={config.cor}
+                        />
+                    </View>
 
                     <Text style={styles.titulo}>{titulo}</Text>
                     <Text style={styles.mensagem}>{mensagem}</Text>
@@ -49,36 +57,33 @@ export default function CustomAlert({
                     <View style={styles.acoes}>
                         {confirmacao ? (
                             <>
-                                <TouchableOpacity
-                                    style={styles.botaoCancelar}
+                                <Botao
+                                    variante="secundario"
                                     onPress={fechar}
+                                    style={styles.acao}
                                 >
-                                    <Text style={styles.textoCancelar}>
-                                        Cancelar
-                                    </Text>
-                                </TouchableOpacity>
+                                    {textoCancelar}
+                                </Botao>
 
-                                <TouchableOpacity
-                                    style={styles.botaoExcluir}
+                                <Botao
+                                    variante="perigo"
                                     onPress={() => {
                                         fechar();
                                         confirmar?.();
                                     }}
+                                    style={styles.acao}
                                 >
-                                    <Text style={styles.textoExcluir}>
-                                        {textoConfirmar}
-                                    </Text>
-                                </TouchableOpacity>
+                                    {textoConfirmar}
+                                </Botao>
                             </>
                         ) : (
-                            <TouchableOpacity
-                                style={styles.botao}
+                            <Botao
+                                variante="primario"
                                 onPress={fechar}
+                                style={styles.acao}
                             >
-                                <Text style={styles.textoBotao}>
-                                    Entendido
-                                </Text>
-                            </TouchableOpacity>
+                                Entendido
+                            </Botao>
                         )}
                     </View>
                 </View>

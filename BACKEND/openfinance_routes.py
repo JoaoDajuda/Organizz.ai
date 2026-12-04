@@ -6,7 +6,7 @@ Fluxo:
 3. O frontend envia o `item_id` para `POST /openfinance/items`.
 4. A página de Finanças (e a Niza) consultam `GET /openfinance/summary`.
 
-Segurança:
+Ressalvas:
 - Todas as rotas exigem o JWT do Organizz.ai.
 - O `clientUserId` do item é conferido contra o usuário do token.
 - Nenhuma credencial bancária passa pelo Organizz.ai: só o item_id.

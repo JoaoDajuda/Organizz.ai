@@ -1,12 +1,18 @@
 import React, { useState, useCallback } from 'react';
 import {
-    View, Text, TextInput, TouchableOpacity,
-    ScrollView, Modal, RefreshControl
+    View, Text, TouchableOpacity,
+    ScrollView, RefreshControl
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
 import { useFocusEffect } from '@react-navigation/native';
 import MainLayout from '../../layout/MainLayout';
 import useCustomAlert from '../../layout/useCustomAlert';
+import Botao from '../../ui/Botao';
+import Campo from '../../ui/Campo';
+import DateField from '../../ui/DateField';
+import ModalBase from '../../ui/ModalBase';
+import EstadoVazio from '../../ui/EstadoVazio';
 import {
     listarAgendas,
     criarAgenda,
@@ -299,32 +305,16 @@ export default function Agenda({ navigation }) {
 
     const pct = Math.min(100, total / 1440 * 100);
 
-    const botao = (label, fn) => (
-        <TouchableOpacity
-            style={s.botaoNovo}
+    const botao = (label, fn, icone) => (
+        <Botao
+            variante="secundario"
+            icone={icone}
             onPress={fn}
             disabled={ocupado}
+            style={s.botaoCompacto}
         >
-            <Text style={s.textoBotao}>{label}</Text>
-        </TouchableOpacity>
-    );
-
-    const campo = (v, set, p, max) => (
-        <TextInput
-            style={s.input}
-            value={v}
-            onChangeText={set}
-            placeholder={p}
-            placeholderTextColor="#AAA"
-            maxLength={max}
-            editable={!ocupado}
-        />
-    );
-
-    const label = (t, fn) => (
-        <TouchableOpacity onPress={fn} disabled={ocupado}>
-            <Text style={s.cancelar}>{t}</Text>
-        </TouchableOpacity>
+            {label}
+        </Botao>
     );
 
     return (
@@ -343,7 +333,17 @@ export default function Agenda({ navigation }) {
                     />
                 }
             >
-                {!!erro && <Text style={s.descricao}>{erro}</Text>}
+                {!!erro && (
+                    <View style={s.alertaErro}>
+                        <Ionicons
+                            name="alert-circle-outline"
+                            size={18}
+                            color="#E47C7C"
+                        />
+
+                        <Text style={s.alertaErroTexto}>{erro}</Text>
+                    </View>
+                )}
 
                 <View style={s.painel}>
                     <Text style={s.tituloSecao}>Calendário</Text>
@@ -376,13 +376,16 @@ export default function Agenda({ navigation }) {
                         <Text style={s.tituloSecao}>
                             {data.split('-').reverse().join('/')}
                         </Text>
-                        {botao('+ Evento', () => abrir())}
+                        {botao('Evento', () => abrir(), 'add-outline')}
                     </View>
 
                     {!lista.length && (
-                        <Text style={s.textoVazio}>
-                            Nenhum evento neste dia.
-                        </Text>
+                        <EstadoVazio
+                            compacto
+                            icone="calendar-clear-outline"
+                            titulo="Nenhum evento neste dia"
+                            descricao="Toque em Evento para adicionar um compromisso."
+                        />
                     )}
 
                     {lista.map(({ e, i }) => (
@@ -396,7 +399,11 @@ export default function Agenda({ navigation }) {
                             <Text style={s.nomeEvento}>{e.titulo}</Text>
 
                             <Text style={s.descricao}>
-                                {e.virtual ? 'Recorrente' : e.status}
+                                {e.virtual
+                                    ? 'Recorrente'
+                                    : e.status === 'concluida'
+                                        ? 'Concluído'
+                                        : 'Pendente'}
                             </Text>
 
                             {!e.virtual && (
@@ -412,14 +419,24 @@ export default function Agenda({ navigation }) {
                                                     ? 'pendente'
                                                     : 'concluida'
                                             )
-                                        )
+                                        ),
+                                        e.status === 'concluida'
+                                            ? 'refresh-outline'
+                                            : 'checkmark-outline'
                                     )}
 
-                                    {label('Excluir', () =>
-                                        excluir(() =>
+                                    <Botao
+                                        variante="fantasma"
+                                        icone="trash-outline"
+                                        onPress={() => excluir(() =>
                                             excluirAgenda(e.id_agenda)
-                                        )
-                                    )}
+                                        )}
+                                        disabled={ocupado}
+                                        style={s.botaoCompacto}
+                                        textoStyle={s.textoPerigo}
+                                    >
+                                        Excluir
+                                    </Botao>
                                 </View>
                             )}
                         </View>
@@ -431,13 +448,16 @@ export default function Agenda({ navigation }) {
                         <Text style={s.tituloSecao}>
                             Compromissos recorrentes
                         </Text>
-                        {botao('+ Novo', () => abrir(true))}
+                        {botao('Novo', () => abrir(true), 'add-outline')}
                     </View>
 
                     {!rotinas.length && (
-                        <Text style={s.textoVazio}>
-                            Nenhum compromisso recorrente.
-                        </Text>
+                        <EstadoVazio
+                            compacto
+                            icone="repeat-outline"
+                            titulo="Nenhum compromisso recorrente"
+                            descricao="Crie rotinas como trabalho, estudo ou treino."
+                        />
                     )}
 
                     {rotinas.map(x => (
@@ -450,12 +470,24 @@ export default function Agenda({ navigation }) {
                             </Text>
 
                             <View style={s.linha}>
-                                {botao('Editar', () => abrir(true, x))}
-                                {label('Excluir', () =>
-                                    excluir(() =>
-                                        excluirCompromisso(idRotina(x))
-                                    )
+                                {botao(
+                                    'Editar',
+                                    () => abrir(true, x),
+                                    'create-outline'
                                 )}
+
+                                <Botao
+                                    variante="fantasma"
+                                    icone="trash-outline"
+                                    onPress={() => excluir(() =>
+                                        excluirCompromisso(idRotina(x))
+                                    )}
+                                    disabled={ocupado}
+                                    style={s.botaoCompacto}
+                                    textoStyle={s.textoPerigo}
+                                >
+                                    Excluir
+                                </Botao>
                             </View>
                         </View>
                     ))}
@@ -482,99 +514,193 @@ export default function Agenda({ navigation }) {
                 </View>
             </ScrollView>
 
-            <Modal
-                visible={modal}
-                transparent
-                animationType="fade"
-                onRequestClose={() => !ocupado && setModal(false)}
-            >
-                <View style={s.modalFundo}>
-                    <View style={s.modalConteudo}>
-                        <ScrollView keyboardShouldPersistTaps="handled">
-                            <Text style={s.tituloSecao}>
-                                {rec
-                                    ? 'Compromisso recorrente'
-                                    : 'Novo evento'}
-                            </Text>
+            <ModalBase
+                visivel={modal}
+                fechar={() => setModal(false)}
+                bloquearFechamento={ocupado}
+                titulo={rec
+                    ? (edit ? 'Editar compromisso' : 'Novo compromisso')
+                    : 'Novo evento'}
+                subtitulo={rec
+                    ? 'Defina a rotina e a recorrência'
+                    : `Para ${data.split('-').reverse().join('/')}`}
+                acoes={(
+                    <View style={s.modalAcoes}>
+                        <Botao
+                            variante="secundario"
+                            onPress={() => setModal(false)}
+                            disabled={ocupado}
+                            style={s.acaoModal}
+                        >
+                            Cancelar
+                        </Botao>
 
-                            {campo(titulo, setTitulo, 'Título', rec ? 120 : 200)}
-
-                            {rec ? (
-                                <>
-                                    {campo(base, setBase, 'AAAA-MM-DD', 10)}
-
-                                    {[
-                                        '5x2', '6x1', 'alternado',
-                                        '24x48', 'personalizado'
-                                    ].map(t => (
-                                        <React.Fragment key={t}>
-                                            {label(
-                                                `${tipo === t ? '●' : '○'} ${t}`,
-                                                () => setTipo(t)
-                                            )}
-                                        </React.Fragment>
-                                    ))}
-
-                                    {tipo === 'personalizado' &&
-                                        ['Dom', 'Seg', 'Ter', 'Qua',
-                                            'Qui', 'Sex', 'Sáb'].map((d, i) => (
-                                            <React.Fragment key={d}>
-                                                {label(
-                                                    `${dias.includes(i) ? '●' : '○'} ${d}`,
-                                                    () => setDias(a =>
-                                                        a.includes(i)
-                                                            ? a.filter(x => x !== i)
-                                                            : [...a, i]
-                                                    )
-                                                )}
-                                            </React.Fragment>
-                                        ))
-                                    }
-
-                                    {label(
-                                        ativo ? '● Ativo' : '○ Inativo',
-                                        () => setAtivo(!ativo)
-                                    )}
-                                </>
-                            ) : (
-                                label(
-                                    inteiro ? '● Dia inteiro' : '○ Dia inteiro',
-                                    () => setInteiro(!inteiro)
-                                )
-                            )}
-
-                            {(!inteiro || rec) && (
-                                <>
-                                    {campo(
-                                        inicio,
-                                        v => setInicio(formatarHora(v)),
-                                        'Início HH:MM',
-                                        5
-                                    )}
-
-                                    {!(rec && tipo === '24x48') &&
-                                        campo(
-                                            fim,
-                                            v => setFim(formatarHora(v)),
-                                            'Fim HH:MM',
-                                            5
-                                        )
-                                    }
-                                </>
-                            )}
-
-                            {botao(
-                                ocupado ? 'Salvando...' : 'Salvar',
-                                salvar
-                            )}
-
-                            {label('Cancelar', () =>
-                                !ocupado && setModal(false)
-                            )}
-                        </ScrollView>
+                        <Botao
+                            variante="primario"
+                            icone="checkmark-outline"
+                            onPress={salvar}
+                            carregando={ocupado}
+                            style={s.acaoModal}
+                        >
+                            Salvar
+                        </Botao>
                     </View>
-                </View>
-            </Modal>
+                )}
+            >
+                <Campo
+                    label="Título"
+                    icone="create-outline"
+                    value={titulo}
+                    onChangeText={setTitulo}
+                    placeholder="Ex.: Reunião com a equipe"
+                    maxLength={rec ? 120 : 200}
+                    editable={!ocupado}
+                />
+
+                {rec ? (
+                    <>
+                        <DateField
+                            label="Data inicial"
+                            valor={base}
+                            onChange={setBase}
+                            disabled={ocupado}
+                        />
+
+                        <View style={s.grupoCampo}>
+                            <Text style={s.labelCampo}>Recorrência</Text>
+
+                            <View style={s.chips}>
+                                {[
+                                    '5x2', '6x1', 'alternado',
+                                    '24x48', 'personalizado'
+                                ].map(t => (
+                                    <TouchableOpacity
+                                        key={t}
+                                        onPress={() => setTipo(t)}
+                                        disabled={ocupado}
+                                        style={[
+                                            s.chip,
+                                            tipo === t && s.chipAtivo
+                                        ]}
+                                    >
+                                        <Text style={[
+                                            s.chipTexto,
+                                            tipo === t && s.chipTextoAtivo
+                                        ]}>
+                                            {t}
+                                        </Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                        </View>
+
+                        {tipo === 'personalizado' && (
+                            <View style={s.grupoCampo}>
+                                <Text style={s.labelCampo}>
+                                    Dias da semana
+                                </Text>
+
+                                <View style={s.chips}>
+                                    {['Dom', 'Seg', 'Ter', 'Qua',
+                                        'Qui', 'Sex', 'Sáb'].map((d, i) => (
+                                        <TouchableOpacity
+                                            key={d}
+                                            onPress={() => setDias(a =>
+                                                a.includes(i)
+                                                    ? a.filter(x => x !== i)
+                                                    : [...a, i]
+                                            )}
+                                            disabled={ocupado}
+                                            style={[
+                                                s.chip,
+                                                dias.includes(i) && s.chipAtivo
+                                            ]}
+                                        >
+                                            <Text style={[
+                                                s.chipTexto,
+                                                dias.includes(i) &&
+                                                    s.chipTextoAtivo
+                                            ]}>
+                                                {d}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    ))}
+                                </View>
+                            </View>
+                        )}
+
+                        <TouchableOpacity
+                            onPress={() => setAtivo(!ativo)}
+                            disabled={ocupado}
+                            style={[s.toggle, ativo && s.toggleAtivo]}
+                        >
+                            <Ionicons
+                                name={ativo
+                                    ? 'checkmark-circle'
+                                    : 'ellipse-outline'}
+                                size={19}
+                                color={ativo ? '#79C99E' : '#8B98A5'}
+                            />
+
+                            <Text style={s.toggleTexto}>
+                                {ativo
+                                    ? 'Compromisso ativo'
+                                    : 'Compromisso inativo'}
+                            </Text>
+                        </TouchableOpacity>
+                    </>
+                ) : (
+                    <TouchableOpacity
+                        onPress={() => setInteiro(!inteiro)}
+                        disabled={ocupado}
+                        style={[s.toggle, inteiro && s.toggleAtivo]}
+                    >
+                        <Ionicons
+                            name={inteiro
+                                ? 'checkmark-circle'
+                                : 'ellipse-outline'}
+                            size={19}
+                            color={inteiro ? '#D4B16A' : '#8B98A5'}
+                        />
+
+                        <Text style={s.toggleTexto}>Dia inteiro</Text>
+                    </TouchableOpacity>
+                )}
+
+                {(!inteiro || rec) && (
+                    <View style={s.linhaCampos}>
+                        <Campo
+                            label="Início"
+                            icone="time-outline"
+                            style={s.campoMetade}
+                            value={inicio}
+                            onChangeText={v =>
+                                setInicio(formatarHora(v))
+                            }
+                            placeholder="HH:MM"
+                            maxLength={5}
+                            keyboardType="number-pad"
+                            editable={!ocupado}
+                        />
+
+                        {!(rec && tipo === '24x48') && (
+                            <Campo
+                                label="Fim"
+                                icone="time-outline"
+                                style={s.campoMetade}
+                                value={fim}
+                                onChangeText={v =>
+                                    setFim(formatarHora(v))
+                                }
+                                placeholder="HH:MM"
+                                maxLength={5}
+                                keyboardType="number-pad"
+                                editable={!ocupado}
+                            />
+                        )}
+                    </View>
+                )}
+            </ModalBase>
 
             {componente}
         </MainLayout>

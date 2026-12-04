@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import {
-  View, Text, TextInput, Image, TouchableOpacity,
+  View, Text, Image, TouchableOpacity,
   ScrollView, KeyboardAvoidingView, Platform,
-  Pressable, ActivityIndicator
+  Pressable
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import GreekBackground from '../../layout/GreekBackground';
+import Botao from '../../ui/Botao';
+import Campo from '../../ui/Campo';
 import { criarConta } from '../../../services/api';
 import styles from './stylesCreateUser';
 
@@ -89,20 +91,20 @@ export default function CreateUser() {
             />
 
             <View style={styles.containerInputs}>
-              <TextInput
-                style={styles.input}
-                placeholder="Digite seu nome:"
-                placeholderTextColor="#FFFFFF"
+              <Campo
+                label="Nome"
+                icone="person-outline"
+                placeholder="Seu nome completo"
                 value={nome}
                 onChangeText={setNome}
                 maxLength={150}
                 editable={!carregando && !sucesso}
               />
 
-              <TextInput
-                style={styles.input}
-                placeholder="Digite seu email:"
-                placeholderTextColor="#FFFFFF"
+              <Campo
+                label="E-mail"
+                icone="mail-outline"
+                placeholder="voce@exemplo.com"
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
@@ -112,66 +114,83 @@ export default function CreateUser() {
                 editable={!carregando && !sucesso}
               />
 
-              <View style={styles.containerSenha}>
-                <TextInput
-                  style={styles.inputSenha}
-                  placeholder="Digite sua senha:"
-                  placeholderTextColor="#FFFFFF"
-                  value={senha}
-                  onChangeText={setSenha}
-                  secureTextEntry={!mostrarSenha}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!carregando && !sucesso}
-                />
+              <Campo
+                label="Senha"
+                icone="lock-closed-outline"
+                placeholder="Mínimo de 8 caracteres"
+                value={senha}
+                onChangeText={setSenha}
+                secureTextEntry={!mostrarSenha}
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!carregando && !sucesso}
+                direita={(
+                  <TouchableOpacity
+                    style={styles.olho}
+                    onPress={() => setMostrarSenha(!mostrarSenha)}
+                    accessibilityLabel={mostrarSenha
+                      ? 'Ocultar senha'
+                      : 'Mostrar senha'}
+                  >
+                    <Ionicons
+                      name={mostrarSenha ? 'eye-off-outline' : 'eye-outline'}
+                      size={20}
+                      color="#C49A46"
+                    />
+                  </TouchableOpacity>
+                )}
+              />
 
-                <TouchableOpacity
-                  style={styles.olho}
-                  onPress={() => setMostrarSenha(!mostrarSenha)}
-                  accessibilityLabel={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
-                >
-                  <Ionicons
-                    name={mostrarSenha ? 'eye-off-outline' : 'eye-outline'}
-                    size={22}
-                    color="#C49A46"
-                  />
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.containerSenha}>
-                <TextInput
-                  style={styles.inputSenha}
-                  placeholder="Confirme sua senha:"
-                  placeholderTextColor="#FFFFFF"
-                  value={confirmarSenha}
-                  onChangeText={setConfirmarSenha}
-                  secureTextEntry={!mostrarConfirmacao}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!carregando && !sucesso}
-                />
-
-                <TouchableOpacity
-                  style={styles.olho}
-                  onPress={() => setMostrarConfirmacao(!mostrarConfirmacao)}
-                  accessibilityLabel={mostrarConfirmacao ? 'Ocultar confirmação' : 'Mostrar confirmação'}
-                >
-                  <Ionicons
-                    name={mostrarConfirmacao ? 'eye-off-outline' : 'eye-outline'}
-                    size={22}
-                    color="#C49A46"
-                  />
-                </TouchableOpacity>
-              </View>
+              <Campo
+                label="Confirmar senha"
+                icone="shield-checkmark-outline"
+                placeholder="Repita a senha"
+                value={confirmarSenha}
+                onChangeText={setConfirmarSenha}
+                secureTextEntry={!mostrarConfirmacao}
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!carregando && !sucesso}
+                direita={(
+                  <TouchableOpacity
+                    style={styles.olho}
+                    onPress={() => setMostrarConfirmacao(!mostrarConfirmacao)}
+                    accessibilityLabel={mostrarConfirmacao
+                      ? 'Ocultar confirmação'
+                      : 'Mostrar confirmação'}
+                  >
+                    <Ionicons
+                      name={mostrarConfirmacao
+                        ? 'eye-off-outline'
+                        : 'eye-outline'}
+                      size={20}
+                      color="#C49A46"
+                    />
+                  </TouchableOpacity>
+                )}
+              />
             </View>
 
             {!!mensagem && (
-              <Text style={[
-                styles.mensagem,
-                { color: sucesso ? '#79C99E' : '#E47C7C' }
+              <View style={[
+                styles.alerta,
+                sucesso && styles.alertaSucesso
               ]}>
-                {mensagem}
-              </Text>
+                <Ionicons
+                  name={sucesso
+                    ? 'checkmark-circle-outline'
+                    : 'alert-circle-outline'}
+                  size={16}
+                  color={sucesso ? '#79C99E' : '#E47C7C'}
+                />
+
+                <Text style={[
+                  styles.alertaTexto,
+                  sucesso && styles.alertaTextoSucesso
+                ]}>
+                  {mensagem}
+                </Text>
+              </View>
             )}
 
             <View style={styles.containerActions}>
@@ -200,20 +219,15 @@ export default function CreateUser() {
                 </Pressable>
               </View>
 
-              <TouchableOpacity
-                style={styles.botao}
-                activeOpacity={0.8}
+              <Botao
+                variante="primario"
                 onPress={cadastrar}
-                disabled={carregando || sucesso}
+                carregando={carregando}
+                disabled={sucesso}
+                style={styles.botaoCadastro}
               >
-                {carregando ? (
-                  <ActivityIndicator color="#D4B16A" />
-                ) : (
-                  <Text style={styles.textoBotao}>
-                    Cadastrar
-                  </Text>
-                )}
-              </TouchableOpacity>
+                Cadastrar
+              </Botao>
             </View>
           </View>
         </ScrollView>

@@ -1,13 +1,19 @@
 import React, { useState, useCallback } from 'react';
 import {
-    View, Text, TextInput, TouchableOpacity,
-    ScrollView, Modal, RefreshControl
+    View, Text, TouchableOpacity,
+    ScrollView, RefreshControl
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import MainLayout from '../../layout/MainLayout';
 import useCustomAlert from '../../layout/useCustomAlert';
 import OpenFinance from '../../OpenFinance';
+import Botao from '../../ui/Botao';
+import Campo from '../../ui/Campo';
+import DateField from '../../ui/DateField';
+import ModalBase from '../../ui/ModalBase';
+import EstadoVazio from '../../ui/EstadoVazio';
 import {
     listarValores,
     criarValor,
@@ -35,14 +41,6 @@ const moeda = v => Number(v).toLocaleString('pt-BR', {
     style: 'currency',
     currency: 'BRL'
 });
-
-const input = {
-    backgroundColor: '#49443E',
-    color: '#FFFFFF',
-    padding: 12,
-    borderRadius: 6,
-    marginVertical: 6
-};
 
 const txt = {
     color: '#E8DFC8',
@@ -154,7 +152,7 @@ export default function Planner({ navigation }) {
             new Date(data).toISOString().slice(0, 10) !== data
         ) {
             return aviso(
-                'Informe um valor positivo e uma data válida (AAAA-MM-DD).'
+                'Informe um valor positivo e uma data válida.'
             );
         }
 
@@ -195,16 +193,6 @@ export default function Planner({ navigation }) {
         });
     };
 
-    const botao = (label, fn) => (
-        <TouchableOpacity
-            style={s.botaoAcao}
-            onPress={fn}
-            disabled={ocupado}
-        >
-            <Text style={s.textoBotao}>{label}</Text>
-        </TouchableOpacity>
-    );
-
     let offset = 0;
     const circ = 2 * Math.PI * 65;
 
@@ -224,26 +212,67 @@ export default function Planner({ navigation }) {
                     />
                 }
             >
-                {usarBanco ? (
-                    <View style={[s.linhaCards, { justifyContent: 'center' }]}>
-                        <Text style={txt}>
-                            Bancos conectados · últimos{' '}
-                            {resumoBanco.periodo_dias ?? 30} dias
-                        </Text>
-                    </View>
-                ) : (
-                    <View style={s.linhaCards}>
-                        {botao('‹', () => mudarMes(-1))}
+                <View style={s.navegacaoMes}>
+                    {usarBanco ? (
+                        <View style={s.avisoBanco}>
+                            <Ionicons
+                                name="link-outline"
+                                size={16}
+                                color="#D4B16A"
+                            />
 
-                        <Text style={txt}>
-                            {mes.split('-').reverse().join('/')}
-                        </Text>
+                            <Text style={s.avisoBancoTexto}>
+                                Bancos conectados · últimos{' '}
+                                {resumoBanco.periodo_dias ?? 30} dias
+                            </Text>
+                        </View>
+                    ) : (
+                        <>
+                            <TouchableOpacity
+                                style={s.setaMes}
+                                onPress={() => mudarMes(-1)}
+                                accessibilityLabel="Mês anterior"
+                            >
+                                <Ionicons
+                                    name="chevron-back"
+                                    size={20}
+                                    color="#D4B16A"
+                                />
+                            </TouchableOpacity>
 
-                        {botao('›', () => mudarMes(1))}
+                            <View style={s.mesAtual}>
+                                <Text style={s.mesLabel}>
+                                    {mes.split('-').reverse().join('/')}
+                                </Text>
+                                <Text style={s.mesHint}>Resumo do mês</Text>
+                            </View>
+
+                            <TouchableOpacity
+                                style={s.setaMes}
+                                onPress={() => mudarMes(1)}
+                                accessibilityLabel="Próximo mês"
+                            >
+                                <Ionicons
+                                    name="chevron-forward"
+                                    size={20}
+                                    color="#D4B16A"
+                                />
+                            </TouchableOpacity>
+                        </>
+                    )}
+                </View>
+
+                {!!erro && (
+                    <View style={s.alertaErro}>
+                        <Ionicons
+                            name="alert-circle-outline"
+                            size={18}
+                            color="#E47C7C"
+                        />
+
+                        <Text style={s.alertaErroTexto}>{erro}</Text>
                     </View>
                 )}
-
-                {!!erro && <Text style={s.valorDespesa}>{erro}</Text>}
 
                 <View style={s.resumo}>
                     <View style={s.cardSaldo}>
@@ -386,31 +415,53 @@ export default function Planner({ navigation }) {
                     ))}
 
                     {!grupos.length && (
-                        <Text style={[txt, { textAlign: 'center' }]}>
-                            {usarBanco
+                        <EstadoVazio
+                            compacto
+                            icone={usarBanco
+                                ? 'cloud-offline-outline'
+                                : 'pie-chart-outline'}
+                            titulo={usarBanco
+                                ? 'Sem gastos no período'
+                                : 'Sem despesas neste mês'}
+                            descricao={usarBanco
                                 ? 'Nenhum gasto encontrado nos bancos conectados neste período.'
-                                : 'Nenhuma despesa neste mês.'}
-                        </Text>
+                                : 'Adicione uma despesa para ver a distribuição por categoria.'}
+                        />
                     )}
                 </View>
 
                 <Text style={s.tituloSecao}>Ações rápidas</Text>
 
                 <View style={s.linhaCards}>
-                    {['Entrada', 'Saida'].map(t => (
-                        <React.Fragment key={t}>
-                            {botao(
-                                t === 'Entrada' ? '+ Receita' : '+ Despesa',
-                                () => {
-                                    setTipo(t);
-                                    setValor('');
-                                    setCategoria('Moradia');
-                                    setData(hoje());
-                                    setModal(true);
-                                }
-                            )}
-                        </React.Fragment>
-                    ))}
+                    <Botao
+                        variante="secundario"
+                        icone="arrow-up-circle-outline"
+                        style={s.botaoAcao}
+                        onPress={() => {
+                            setTipo('Entrada');
+                            setValor('');
+                            setCategoria('Moradia');
+                            setData(hoje());
+                            setModal(true);
+                        }}
+                    >
+                        Receita
+                    </Botao>
+
+                    <Botao
+                        variante="secundario"
+                        icone="arrow-down-circle-outline"
+                        style={s.botaoAcao}
+                        onPress={() => {
+                            setTipo('Saida');
+                            setValor('');
+                            setCategoria('Moradia');
+                            setData(hoje());
+                            setModal(true);
+                        }}
+                    >
+                        Despesa
+                    </Botao>
                 </View>
 
                 <OpenFinance onResumo={setDadosBanco} />
@@ -419,130 +470,181 @@ export default function Planner({ navigation }) {
 
                 <View style={s.cardHistorico}>
                     {!itens.length && (
-                        <Text style={txt}>
-                            Nenhuma movimentação neste mês.
-                        </Text>
+                        <EstadoVazio
+                            compacto
+                            icone="receipt-outline"
+                            titulo="Nenhuma movimentação"
+                            descricao="Os lançamentos manuais do mês aparecem aqui."
+                        />
                     )}
 
-                    {itens.map(x => (
-                        <View key={x.id} style={s.movimentacao}>
-                            <View style={s.detalhesMovimentacao}>
-                                <Text style={s.descricao}>
-                                    {x.tipo_valor === 'Entrada'
-                                        ? 'Receita'
-                                        : x.categoria || 'Outros'}
+                    {itens.map(x => {
+                        const entrada = x.tipo_valor === 'Entrada';
+
+                        return (
+                            <View key={x.id} style={s.movimentacao}>
+                                <View style={[
+                                    s.iconeMovimentacao,
+                                    {
+                                        backgroundColor: entrada
+                                            ? 'rgba(121,201,158,0.12)'
+                                            : 'rgba(228,124,124,0.12)'
+                                    }
+                                ]}>
+                                    <Ionicons
+                                        name={entrada
+                                            ? 'arrow-up'
+                                            : 'arrow-down'}
+                                        size={16}
+                                        color={entrada
+                                            ? '#79C99E'
+                                            : '#E47C7C'}
+                                    />
+                                </View>
+
+                                <View style={s.detalhesMovimentacao}>
+                                    <Text style={s.descricao}>
+                                        {entrada
+                                            ? 'Receita'
+                                            : x.categoria || 'Outros'}
+                                    </Text>
+
+                                    <Text style={s.data}>
+                                        {String(x.data_movimentacao)
+                                            .slice(0, 10)
+                                            .split('-')
+                                            .reverse()
+                                            .join('/')}
+                                    </Text>
+                                </View>
+
+                                <Text style={
+                                    entrada
+                                        ? s.valorReceita
+                                        : s.valorDespesa
+                                }>
+                                    {moeda(x.valor)}
                                 </Text>
 
-                                <Text style={s.data}>
-                                    {String(x.data_movimentacao)
-                                        .slice(0, 10)
-                                        .split('-')
-                                        .reverse()
-                                        .join('/')}
-                                </Text>
+                                <TouchableOpacity
+                                    onPress={() => apagar(x.id)}
+                                    disabled={ocupado}
+                                    style={s.botaoExcluirLinha}
+                                    accessibilityLabel="Excluir movimentação"
+                                >
+                                    <Ionicons
+                                        name="trash-outline"
+                                        size={17}
+                                        color="#E47C7C"
+                                    />
+                                </TouchableOpacity>
                             </View>
-
-                            <Text style={
-                                x.tipo_valor === 'Entrada'
-                                    ? s.valorReceita
-                                    : s.valorDespesa
-                            }>
-                                {moeda(x.valor)}
-                            </Text>
-
-                            <TouchableOpacity
-                                onPress={() => apagar(x.id)}
-                                disabled={ocupado}
-                            >
-                                <Text style={s.valorDespesa}>
-                                    Excluir
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
-                    ))}
+                        );
+                    })}
                 </View>
             </ScrollView>
 
-            <Modal
-                visible={modal}
-                transparent
-                animationType="fade"
-                onRequestClose={() => !ocupado && setModal(false)}
+            <ModalBase
+                visivel={modal}
+                fechar={() => setModal(false)}
+                bloquearFechamento={ocupado}
+                titulo={tipo === 'Entrada' ? 'Nova receita' : 'Nova despesa'}
+                subtitulo={tipo === 'Entrada'
+                    ? 'Registre um valor que entrou'
+                    : 'Classifique e registre um gasto'}
+                acoes={(
+                    <View style={s.modalAcoes}>
+                        <Botao
+                            variante="secundario"
+                            onPress={() => setModal(false)}
+                            disabled={ocupado}
+                            style={s.acaoModal}
+                        >
+                            Cancelar
+                        </Botao>
+
+                        <Botao
+                            variante="primario"
+                            icone="checkmark-outline"
+                            onPress={salvar}
+                            carregando={ocupado}
+                            style={s.acaoModal}
+                        >
+                            Salvar
+                        </Botao>
+                    </View>
+                )}
             >
-                <View style={{
-                    flex: 1,
-                    backgroundColor: 'rgba(0,0,0,0.75)',
-                    justifyContent: 'center',
-                    padding: 20
-                }}>
-                    <ScrollView
-                        keyboardShouldPersistTaps="handled"
-                        style={{
-                            flexGrow: 0,
-                            maxHeight: '85%',
-                            backgroundColor: '#102337',
-                            padding: 18,
-                            borderRadius: 8,
-                            borderWidth: 1,
-                            borderColor: '#A8863E'
-                        }}
-                    >
-                        <Text style={s.tituloSecao}>
-                            {tipo === 'Entrada'
-                                ? 'Nova receita'
-                                : 'Nova despesa'}
-                        </Text>
-
-                        <TextInput
-                            style={input}
-                            value={valor}
-                            onChangeText={setValor}
-                            keyboardType="decimal-pad"
-                            placeholder="Valor"
-                            placeholderTextColor="#AAA"
-                            editable={!ocupado}
-                        />
-
-                        <TextInput
-                            style={input}
-                            value={data}
-                            onChangeText={setData}
-                            placeholder="AAAA-MM-DD"
-                            placeholderTextColor="#AAA"
-                            editable={!ocupado}
-                            maxLength={10}
-                        />
-
-                        {tipo === 'Saida' && Object.keys(cats).map(c => (
-                            <TouchableOpacity
-                                key={c}
-                                onPress={() => setCategoria(c)}
-                                disabled={ocupado}
-                            >
-                                <Text style={[
-                                    txt,
-                                    {
-                                        color: categoria === c
-                                            ? '#D4B16A'
-                                            : '#E8DFC8'
-                                    }
-                                ]}>
-                                    {categoria === c ? '●' : '○'} {c}
-                                </Text>
-                            </TouchableOpacity>
-                        ))}
-
-                        <View style={{ gap: 10, marginVertical: 15 }}>
-                            {botao(
-                                ocupado ? 'Salvando...' : 'Salvar',
-                                salvar
-                            )}
-
-                            {botao('Cancelar', () => setModal(false))}
-                        </View>
-                    </ScrollView>
+                <View style={s.tipoSeletor}>
+                    {['Entrada', 'Saida'].map(t => (
+                        <TouchableOpacity
+                            key={t}
+                            onPress={() => setTipo(t)}
+                            disabled={ocupado}
+                            style={[
+                                s.tipoBotao,
+                                tipo === t && s.tipoBotaoAtivo
+                            ]}
+                        >
+                            <Text style={[
+                                s.tipoTexto,
+                                tipo === t && s.tipoTextoAtivo
+                            ]}>
+                                {t === 'Entrada' ? 'Receita' : 'Despesa'}
+                            </Text>
+                        </TouchableOpacity>
+                    ))}
                 </View>
-            </Modal>
+
+                <Campo
+                    label="Valor (R$)"
+                    icone="cash-outline"
+                    value={valor}
+                    onChangeText={setValor}
+                    keyboardType="decimal-pad"
+                    placeholder="0,00"
+                    editable={!ocupado}
+                />
+
+                <DateField
+                    label="Data"
+                    valor={data}
+                    onChange={setData}
+                    disabled={ocupado}
+                />
+
+                {tipo === 'Saida' && (
+                    <View style={s.grupoCategoria}>
+                        <Text style={s.labelCampo}>Categoria</Text>
+
+                        <View style={s.chips}>
+                            {Object.keys(cats).map(c => (
+                                <TouchableOpacity
+                                    key={c}
+                                    onPress={() => setCategoria(c)}
+                                    disabled={ocupado}
+                                    style={[
+                                        s.chip,
+                                        categoria === c && s.chipAtivo
+                                    ]}
+                                >
+                                    <View style={[
+                                        s.chipPonto,
+                                        { backgroundColor: cats[c] }
+                                    ]} />
+
+                                    <Text style={[
+                                        s.chipTexto,
+                                        categoria === c && s.chipTextoAtivo
+                                    ]}>
+                                        {c}
+                                    </Text>
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+                    </View>
+                )}
+            </ModalBase>
 
             {componente}
         </MainLayout>

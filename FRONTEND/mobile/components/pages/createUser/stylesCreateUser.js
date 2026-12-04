@@ -29,7 +29,7 @@ export default StyleSheet.create({
   containerInputs: {
     width: '100%',
     maxWidth: 290,
-    gap: 16,
+    gap: 14,
   },
 
   input: {
@@ -63,10 +63,43 @@ export default StyleSheet.create({
   },
 
   olho: {
-    paddingHorizontal: 12,
-    minHeight: 45,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+
+  alerta: {
+    width: '100%',
+    maxWidth: 290,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(228,124,124,0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(228,124,124,0.35)',
+    borderRadius: 8,
+    padding: 11,
+    marginTop: 10,
+  },
+
+  alertaSucesso: {
+    backgroundColor: 'rgba(121,201,158,0.10)',
+    borderColor: 'rgba(121,201,158,0.35)',
+  },
+
+  alertaTexto: {
+    color: '#E47C7C',
+    fontSize: 12,
+    flexShrink: 1,
+  },
+
+  alertaTextoSucesso: {
+    color: '#79C99E',
+  },
+
+  botaoCadastro: {
+    minWidth: 112,
   },
 
   containerActions: {

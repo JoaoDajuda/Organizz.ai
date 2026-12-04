@@ -109,8 +109,8 @@ o Expo com `npx expo start --clear`.
 | `npm run android` | Expo no Android |
 | `npm run ios` | Expo no iOS |
 
-## Segurança
+## Lembrete aos que estiverem lendo
 
-Nunca faça commit de `.env`, chaves ou bancos de dados locais. Consulte
-[`SECURITY.md`](SECURITY.md) para rotação de credenciais e limpeza de
+Nunca, de jeito nenhum, em hipótese alguma, faça commit de `.env`, chaves ou bancos de dados locais. 
+Consulte [`SECURITY.md`](SECURITY.md) para rotação de credenciais e limpeza de
 histórico.

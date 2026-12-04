@@ -223,6 +223,98 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 15,
     padding: 8
+  },
+  botaoCompacto: {
+    paddingVertical: 9,
+    paddingHorizontal: 13,
+    alignSelf: 'flex-start'
+  },
+  textoPerigo: {
+    color: '#E47C7C'
+  },
+  alertaErro: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(228,124,124,0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(228,124,124,0.35)',
+    borderRadius: 8,
+    padding: 12
+  },
+  alertaErroTexto: {
+    color: '#E47C7C',
+    fontSize: 13,
+    flexShrink: 1
+  },
+  modalAcoes: {
+    flexDirection: 'row',
+    gap: 10
+  },
+  acaoModal: {
+    flex: 1
+  },
+  grupoCampo: {
+    gap: 8
+  },
+  labelCampo: {
+    color: '#D4B16A',
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase'
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8
+  },
+  chip: {
+    borderWidth: 1,
+    borderColor: '#304052',
+    backgroundColor: 'rgba(16,35,55,0.7)',
+    borderRadius: 18,
+    paddingVertical: 8,
+    paddingHorizontal: 12
+  },
+  chipAtivo: {
+    borderColor: '#D4B16A',
+    backgroundColor: 'rgba(212,177,106,0.14)'
+  },
+  chipTexto: {
+    color: '#BFC4CC',
+    fontSize: 12
+  },
+  chipTextoAtivo: {
+    color: '#F5F0E6',
+    fontWeight: '600'
+  },
+  toggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    borderWidth: 1,
+    borderColor: '#304052',
+    backgroundColor: 'rgba(16,35,55,0.7)',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 13
+  },
+  toggleAtivo: {
+    borderColor: 'rgba(121,201,158,0.55)',
+    backgroundColor: 'rgba(121,201,158,0.08)'
+  },
+  toggleTexto: {
+    color: '#E8DFC8',
+    fontSize: 13,
+    fontWeight: '500'
+  },
+  linhaCampos: {
+    flexDirection: 'row',
+    gap: 10
+  },
+  campoMetade: {
+    flex: 1
   }
 });
 

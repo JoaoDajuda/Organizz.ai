@@ -34,7 +34,29 @@ export default StyleSheet.create({
     width: '100%',
     maxWidth: 290,
     alignSelf: 'center',
-    gap: 16,
+    gap: 14,
+  },
+  olho: {
+    paddingLeft: 8,
+    paddingVertical: 10
+  },
+  alerta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(228,124,124,0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(228,124,124,0.35)',
+    borderRadius: 8,
+    padding: 11
+  },
+  alertaTexto: {
+    color: '#E47C7C',
+    fontSize: 12,
+    flexShrink: 1
+  },
+  botaoLogin: {
+    minWidth: 112
   },
   input: {
     width: '100%',

@@ -39,7 +39,7 @@ export default StyleSheet.create({
   containerInputs: {
     width: '100%',
     maxWidth: 290,
-    gap: 16,
+    gap: 14,
   },
   input: {
     width: '100%',
@@ -69,8 +69,8 @@ export default StyleSheet.create({
     fontSize: 15,
   },
   olho: {
-    paddingHorizontal: 12,
-    minHeight: 45,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -111,6 +111,27 @@ export default StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     marginTop: 10,
+  },
+  alerta: {
+    width: '100%',
+    maxWidth: 290,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(212,177,106,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(168,134,62,0.40)',
+    borderRadius: 8,
+    padding: 11,
+    marginTop: 10,
+  },
+  alertaTexto: {
+    color: '#E8DFC8',
+    fontSize: 12,
+    flexShrink: 1,
+  },
+  botaoAvancar: {
+    minWidth: 130,
   },
   indicadores: {
     flexDirection: 'row',

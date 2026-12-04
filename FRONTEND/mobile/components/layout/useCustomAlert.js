@@ -17,6 +17,7 @@ export default function useCustomAlert() {
             tipo: 'confirmacao',
             icone: opcoes.icone || 'trash-outline',
             textoConfirmar: opcoes.textoConfirmar || 'Excluir',
+            textoCancelar: opcoes.textoCancelar || 'Cancelar',
             confirmar: acao
         });
     };
